@@ -114,6 +114,21 @@ try {
     await shot('mobile-' + area);
   }
   assert.deepEqual(errors, []);
+  // Keep a small visual comparison in the private CI log alongside full screenshots.
+  const comparisons = [
+    ['design-fintech-landing', 'app-landing', 'design-control-landing'],
+    ['design-fintech-jobs', 'app-jobs', 'design-control-jobs'],
+  ];
+  for (const [index, filenames] of comparisons.entries()) {
+    await page.setViewportSize({ width: 1110, height: 330 });
+    const panels = await Promise.all(filenames.map(async (name) => {
+      const screenshot = await readFile(new URL(name + '.png', results));
+      return '<figure><figcaption>' + name + '</figcaption><img src="data:image/png;base64,' + screenshot.toString('base64') + '"></figure>';
+    }));
+    await page.setContent('<style>body{display:flex;margin:0;background:#fff;gap:8px;font:13px system-ui}figure{margin:0;width:364px}figcaption{padding:5px}img{width:100%;display:block}</style>' + panels.join(''));
+    const bytes = await page.screenshot({ type: 'jpeg', quality: 58 });
+    for (const chunk of bytes.toString('base64').match(/.{1,120}/g)) console.info('HIAGENT_QA_' + index + ' ' + chunk);
+  }
   console.info('Browser acceptance passed: 12 design views at 1440 px, 6 built application pages at desktop and mobile widths, and the complete simulated order and treasury workflow.');
 } finally {
   await browser.close();

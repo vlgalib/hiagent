@@ -7,7 +7,6 @@ export const HEDERA_CHAIN_ID = 296;
 export const ENS_PAYMENT_KEY = 'gg.hiagent.hedera.testnet';
 export const WEIBAR_PER_TINYBAR = 10_000_000_000n;
 export const HASHSCAN = 'https://hashscan.io/testnet/transaction/';
-export const SIMULATION_ACCOUNT = '0x0000000000000000000000000000000000000296';
 export const SIMULATION_RECIPIENT = '0x0000000000000000000000000000000000000297';
 
 export type Identity = { name: string | null; network: string; status: 'verified' | 'simulation' | 'unknown' | 'unavailable' | 'unbound'; address?: string; paymentAddress?: string };
@@ -56,8 +55,8 @@ export function createChain(config: Config) {
       try {
         if (await ens.getChainId() !== ensNetwork.id) return { ...base, status: 'unavailable' };
         const [address, payment] = await Promise.all([
-          ens.getEnsAddress({ name, strict: true }),
-          ens.getEnsText({ name, key: ENS_PAYMENT_KEY, strict: true }),
+          ens.getEnsAddress({ name }),
+          ens.getEnsText({ name, key: ENS_PAYMENT_KEY }),
         ]);
         if (!address || !payment || !config.RESEARCH_RECIPIENT || !isAddress(payment) || !isAddressEqual(payment, config.RESEARCH_RECIPIENT))
           return { ...base, status: 'unbound', ...(address ? { address } : {}) };
@@ -70,6 +69,12 @@ export function createChain(config: Config) {
       if (simulated) return 1n;
       await ensureHedera();
       return client.getBlockNumber({ cacheTime: 0 });
+    },
+    async isContract(address: Address) {
+      if (simulated) return true;
+      await ensureHedera();
+      const code = await client.getBytecode({ address });
+      return Boolean(code && code !== '0x');
     },
     async balance(address: Address) {
       if (simulated) return null;

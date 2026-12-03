@@ -21,12 +21,16 @@ export const stateLabel = (state: OperationView['state']) => ({
   approval_required: 'Awaiting your approval', approved: 'Approved · awaiting wallet', executed: 'Executed',
 })[state];
 
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); }
+}
+
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch('/api/' + path, body === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.message ?? 'The request could not be completed.');
+  if (!response.ok) throw new ApiError(response.status, result.message ?? 'The request could not be completed.');
   return result as T;
 }
 

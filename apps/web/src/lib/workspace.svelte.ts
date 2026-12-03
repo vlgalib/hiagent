@@ -1,4 +1,4 @@
-import { api, connect, disconnect, send, type OperationView, type Workspace } from './client';
+import { api, ApiError, connect, disconnect, send, type OperationView, type Workspace } from './client';
 
 const storageKey = (id: string) => 'hiagent:payment:' + id;
 const terminal = ['delivered', 'retryable', 'denied', 'approval_required', 'approved', 'executed'];
@@ -82,6 +82,9 @@ class WorkspaceState {
       const updated = await api<OperationView>('operations/' + row.id + '/transaction', hash ? { hash } : {});
       if (updated.pendingHash || updated.receipt) this.forget(row.id);
       return updated;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) this.forget(row.id);
+      throw error;
     } finally {
       await this.refresh(false);
     }

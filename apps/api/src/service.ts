@@ -1,4 +1,4 @@
-import type { Hash } from 'viem';
+import type { Address, Hash } from 'viem';
 import { HEDERA_CHAIN_ID, SIMULATION_RECIPIENT, type Chain } from './chain';
 import type { Config } from './config';
 import { observed } from './observe';
@@ -101,6 +101,11 @@ export function createService(config: Config, store: Store, chain: Chain, execut
       need(row.payer === payer && (simulation || payer === config.TREASURY_ACCOUNT), 403, 'Connect the configured treasury wallet.');
       need(row.kind === 'treasury' && row.decision === 'allow', 409, 'Only an allowed proposal can be approved.');
       if (['approved', 'awaiting_confirmation', 'executed'].includes(row.state)) return row;
+      if (!simulation) {
+        need(row.amount <= config.TREASURY_LIMIT_TINYBAR && row.recipient === config.TREASURY_DEFI_TARGET && row.calldata === config.TREASURY_DEFI_CALLDATA,
+          409, 'Treasury policy changed. Evaluate a new proposal.');
+        need(await chain.isContract(row.recipient as Address), 409, 'The DeFi target has no contract code on Hedera Testnet.');
+      }
       try {
         return await store.approve(row, await chain.block()) ?? await get(owner, id);
       } catch (error) {
