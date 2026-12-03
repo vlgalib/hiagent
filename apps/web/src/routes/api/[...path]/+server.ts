@@ -1,8 +1,7 @@
-import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 
 const proxy: RequestHandler = async ({ request, url, fetch }) => {
-  const internal = new URL(env.HIAGENT_API_INTERNAL ?? 'http://127.0.0.1:3035');
+  const internal = new URL(process.env.HIAGENT_API_INTERNAL ?? 'http://127.0.0.1:3035');
   internal.pathname = url.pathname;
   internal.search = url.search;
   const headers = new Headers();

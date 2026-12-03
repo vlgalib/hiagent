@@ -54,6 +54,14 @@ jobs:
         run: bun run typecheck
       - name: Build
         run: bun run build
+      - name: Install Firefox for browser acceptance
+        run: |
+          browser_pkg="$RUNNER_TEMP/hiagent-browser"
+          mkdir -p "$browser_pkg"
+          printf '%s\n' '{"private":true,"dependencies":{"playwright":"1.61.1"}}' > "$browser_pkg/package.json"
+          bun install --cwd "$browser_pkg"
+          "$browser_pkg/node_modules/.bin/playwright" install firefox --with-deps
+          echo "HIAGENT_PLAYWRIGHT=$browser_pkg/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
       - name: Simulation acceptance
         run: |
           bun apps/api/src/migrate.ts
@@ -63,7 +71,13 @@ jobs:
             if curl -fsS http://localhost:4173/api/workspace >/dev/null; then break; fi
             sleep 1
           done
-          if ! bun scripts/acceptance-simulation.ts; then
+          if ! bun scripts/acceptance-simulation.ts || ! bun scripts/acceptance-recovery.ts || ! node scripts/acceptance-browser.mjs; then
             cat /tmp/hiagent-api.log /tmp/hiagent-web.log
             exit 1
           fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hiagent-browser-screens
+          path: test-results/*.png
+          if-no-files-found: ignore

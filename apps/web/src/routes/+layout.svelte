@@ -2,8 +2,8 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
-  import { workspace } from '$lib/workspace.svelte';
-  import { short } from '$lib/client';
+  import { workspace } from '#lib/workspace.svelte.ts';
+  import { short } from '#lib/client.ts';
   import '../app.css';
 
   let { children } = $props();

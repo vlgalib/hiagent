@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
-  import { api, formatHbar, type Identity } from '$lib/client';
-  import { workspace } from '$lib/workspace.svelte';
-  import PageHeading from '$lib/PageHeading.svelte';
+  import { api, formatHbar, type Identity } from '#lib/client.ts';
+  import { workspace } from '#lib/workspace.svelte.ts';
+  import PageHeading from '#lib/PageHeading.svelte';
 
   let name = $state('');
   let subject = $state('');

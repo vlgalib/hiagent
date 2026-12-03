@@ -1,10 +1,10 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
-  import { formatHbar, short, stateLabel } from '$lib/client';
-  import { workspace } from '$lib/workspace.svelte';
-  import PageHeading from '$lib/PageHeading.svelte';
-  import OperationPayment from '$lib/OperationPayment.svelte';
+  import { formatHbar, short, stateLabel } from '#lib/client.ts';
+  import { workspace } from '#lib/workspace.svelte.ts';
+  import PageHeading from '#lib/PageHeading.svelte';
+  import OperationPayment from '#lib/OperationPayment.svelte';
 
   const jobs = $derived(workspace.data?.operations.filter((row) => row.kind === 'report') ?? []);
   const selected = $derived(jobs.find((row) => row.id === page.url.searchParams.get('id')) ?? jobs[0]);

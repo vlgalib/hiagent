@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
-  import { formatHbar, stateLabel } from '$lib/client';
-  import PageHeading from '$lib/PageHeading.svelte';
-  import { workspace } from '$lib/workspace.svelte';
+  import { formatHbar, stateLabel } from '#lib/client.ts';
+  import PageHeading from '#lib/PageHeading.svelte';
+  import { workspace } from '#lib/workspace.svelte.ts';
 
   const jobs = $derived(workspace.data?.operations.filter((row) => row.kind === 'report') ?? []);
   const active = $derived(jobs.filter((row) => row.state !== 'delivered').length);

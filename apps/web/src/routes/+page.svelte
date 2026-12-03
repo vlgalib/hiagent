@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
-  import { workspace } from '$lib/workspace.svelte';
-  import { formatHbar } from '$lib/client';
+  import { workspace } from '#lib/workspace.svelte.ts';
+  import { formatHbar } from '#lib/client.ts';
 </script>
 
 <svelte:head><title>HiAgent | Research you can verify</title><meta name="description" content="Find a research agent by ENS, pay in test HBAR, and verify your report and receipt." /></svelte:head>

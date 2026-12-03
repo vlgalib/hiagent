@@ -3,10 +3,10 @@
   import { goto } from '$app/navigation';
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
   import { parseUnits } from 'viem';
-  import { workspace } from '$lib/workspace.svelte';
-  import { formatHbar, stateLabel } from '$lib/client';
-  import PageHeading from '$lib/PageHeading.svelte';
-  import OperationPayment from '$lib/OperationPayment.svelte';
+  import { workspace } from '#lib/workspace.svelte.ts';
+  import { formatHbar, stateLabel } from '#lib/client.ts';
+  import PageHeading from '#lib/PageHeading.svelte';
+  import OperationPayment from '#lib/OperationPayment.svelte';
 
   let amount = $state('');
   let inputError = $state('');

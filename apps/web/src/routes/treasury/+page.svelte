@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Button } from '@hiai-gg/hiai-ui/components/ui/button/index';
-  import { workspace } from '$lib/workspace.svelte';
-  import { formatHbar, short, stateLabel } from '$lib/client';
-  import PageHeading from '$lib/PageHeading.svelte';
+  import { workspace } from '#lib/workspace.svelte.ts';
+  import { formatHbar, short, stateLabel } from '#lib/client.ts';
+  import PageHeading from '#lib/PageHeading.svelte';
 
   const transactions = $derived(workspace.data?.operations.filter((row) => row.receipt) ?? []);
   const proposals = $derived(workspace.data?.operations.filter((row) => row.kind === 'treasury') ?? []);

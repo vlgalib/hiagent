@@ -18,7 +18,7 @@ function duplicate(error: unknown) {
   return issue?.code === '23505' || issue?.cause?.code === '23505';
 }
 
-export function createService(config: Config, store: Store, chain: Chain) {
+export function createService(config: Config, store: Store, chain: Chain, executeResearch = research) {
   const simulation = config.HIAGENT_MODE === 'simulation';
   const need = (condition: unknown, status: number, message: string) => {
     if (!condition) throw new OperationError(status, message);
@@ -143,7 +143,7 @@ export function createService(config: Config, store: Store, chain: Chain) {
       const row = await store.claim();
       if (!row) return;
       try {
-        const result = await observed(config, row.traceId, row.id, 'agent.run', (traceparent) => research(config, row, traceparent));
+        const result = await observed(config, row.traceId, row.id, 'agent.run', (traceparent) => executeResearch(config, row, traceparent));
         await observed(config, row.traceId, row.id, 'report.delivered', () => store.finish(row, 'delivered', result, null));
       } catch {
         await store.finish(row, 'retryable', null, 'The research service could not complete the report. Retry with the existing payment.');
