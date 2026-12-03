@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HiAgent Design Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui;color:var(--ink);background:var(--bg);--bg:#eeeee7;--panel:#faf9f4;--ink:#17231b;--muted:#526458;--rule:#d1d9cd;--accent:#205c43;--wash:#dae9dd}body.control{--bg:#10141d;--panel:#171d29;--ink:#f4f6fc;--muted:#adb9d1;--rule:#38445a;--accent:#b5caff;--wash:#253655}header,nav,main{padding:18px clamp(20px,5vw,76px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);background:var(--panel)}header strong{font-size:23px}nav{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--rule)}button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--rule);padding:8px 13px;border-radius:8px}button{cursor:pointer}button[aria-current=page],button.primary{color:var(--accent);background:var(--wash);border-color:var(--accent);font-weight:700}main{max-width:1440px;margin:auto}h1{font:normal clamp(38px,6vw,80px)/1.02 Georgia;margin:12px 0 16px;letter-spacing:-.04em}.control h1{font-family:system-ui;font-weight:650;font-size:clamp(34px,5vw,66px)}h2{font-size:21px;margin:0 0 12px}.lead{max-width:650px;font-size:18px;color:var(--muted);margin:0 0 32px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:16px 0}.card{background:var(--panel);border:1px solid var(--rule);padding:24px;border-radius:16px}.control .card{border-radius:8px}.wide{margin:16px 0}.metric{font-size:38px;line-height:1.2}.label{font-size:13px;font-weight:650;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}.muted{color:var(--muted)}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px 8px;border-bottom:1px solid var(--rule)}tr:last-child td{border-bottom:0}.scroll{overflow:auto}a{color:var(--accent)}li{margin:8px 0}#note{margin:16px 0;color:var(--accent)}code{overflow-wrap:anywhere}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style>
+<body><header><strong>HiAgent</strong><span class="muted">Design preview · Simulated data</span><select id="style" aria-label="Visual direction"><option value="fintech">Premium Fintech</option><option value="control">Agentic Control Plane</option></select></header>
+<nav aria-label="Screens" id="nav"></nav><main id="view"></main>
+<script>
+const names=['Landing','Overview','Agents','Jobs','Treasury','Governance'];
+const agentNames=['Research Agent','Treasury Agent','Policy Agent'];
+const agentDetails=['DeFi risk reports with citations and a payment trail.','Reviews balances and prepares proposed operations.','Evaluates treasury requests and records decisions.'];
+let page='Landing',job=0,decision='';
+const card=(title,body)=>'<section class="card"><h2>'+title+'</h2>'+body+'</section>';
+const grid=(items)=>'<div class="grid">'+items.join('')+'</div>';
+const button=(action,label)=>'<button class="primary" data-action="'+action+'">'+label+'</button>';
+const heading=(label,title,lead)=>'<div class="label">'+label+'</div><h1>'+title+'</h1><p class="lead">'+lead+'</p>';
+const metric=(label,amount,detail)=>card(label,'<div class="metric">'+amount+'</div><span class="muted">'+detail+'</span>');
+const rows=(heads,items)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const screens={
+Landing:()=>heading('Agent services on Hedera Testnet','Hire a research agent','Find an agent, review the price, and get a sourced report with a payment receipt.')+button('Agents','Browse agents')+grid([card('Discover','Find the Research Agent by its ENS identity.'),card('Pay','Review the quote and confirm the testnet payment.'),card('Verify','Open the report and inspect the payment receipt.')]),
+Overview:()=>heading('Workspace','Overview','Monitor service requests, payments, and treasury decisions.')+grid([metric('Agents','3','Research, Treasury, Policy'),metric('Jobs',job?'1':'0',job===3?'Delivered':'In this session'),metric('Treasury','250 HBAR','Illustrative testnet balance')])+card('Next action',job?button('Jobs','Open job'):button('Agents','Browse services')),
+Agents:()=>heading('Agent directory','Agents','Review each agent’s identity, capabilities, and services.')+grid(agentNames.map((name,i)=>card(name,'<p class="muted">'+agentDetails[i]+'</p>'+(i===0?'<p><code>research.hiagent.eth</code> · Example ENS name</p><p>DeFi Risk Report · 5 HBAR</p>'+button('request','Request report'):'<p>Internal workspace agent</p>')))),
+Jobs:()=>heading('Service requests','Jobs','Track the report from quote through delivery.')+(job?card('DeFi Risk Report',rows(['Step','Status'],[['Quote','5 HBAR · Simulated'],['Payment',job>=2?'Simulated confirmation':'Awaiting confirmation'],['Report',job===3?'Delivered in preview':'Pending']])+'<p>'+(job===1?button('pay','Simulate payment'):job===2?button('deliver','Show report'):'')+'</p>')+ (job===3?'<div class="wide">'+card('Report and receipt','<p>Example finding: Review liquidation thresholds and oracle dependency before increasing exposure.</p><ul><li><a href="https://aave.com/docs">Aave documentation</a></li><li><a href="https://docs.chain.link/data-feeds">Chainlink Data Feeds documentation</a></li></ul><p>Receipt: <code>preview-job-001</code> · 5 HBAR simulated</p>')+'</div>':''):card('No requests yet',button('Agents','Browse agents'))),
+Treasury:()=>heading('Hedera Testnet','Treasury','Review the balance, planned spend, and payment evidence.')+grid([metric('Balance',job>=2?'245 HBAR':'250 HBAR','Simulated'),metric('Report spend',job>=2?'5 HBAR':'0 HBAR','This session')])+card('Transactions',job>=2?rows(['Reference','Amount','Status'],[['preview-job-001','5 HBAR','Simulated confirmation']]):'<p>No payments in this session.</p>')+'<div class="wide">'+card('Proposed operation',button('Governance','Review policy'))+'</div>',
+Governance:()=>heading('Treasury controls','Governance','Evaluate the proposed operation against the spending policy.')+grid([card('Spending policy','<p>Maximum per operation: 10 HBAR</p><p>Above the limit: deny</p>'),card('Test an operation','<label>Amount <select id="amount"><option value="5">5 HBAR</option><option value="25">25 HBAR</option></select></label><p>'+button('evaluate','Evaluate proposal')+'</p><p id="note" role="status">'+decision+'</p>')])
+};
+function render(){
+ document.getElementById('nav').innerHTML=names.map(n=>'<button data-action="'+n+'"'+(n===page?' aria-current="page"':'')+'>'+n+'</button>').join('');
+ document.getElementById('view').innerHTML=screens[page]();
+}
+function navigate(next){location.hash=next.toLowerCase()}
+function readPage(){page=names.find(n=>'#'+n.toLowerCase()===location.hash)||'Landing';render()}
+window.addEventListener('hashchange',readPage);
+document.addEventListener('click',e=>{
+ const action=e.target.closest('button[data-action]')?.dataset.action;
+ if(!action)return;
+ if(names.includes(action)){navigate(action);return}
+ if(action==='request'){job=Math.max(job,1);navigate('Jobs');return}
+ if(action==='pay'&&job===1)job=2;
+ if(action==='deliver'&&job===2)job=3;
+ if(action==='evaluate'){
+  const amount=Number(document.getElementById('amount').value);
+  decision=amount<=10?'Allowed · '+amount+' HBAR is within the limit.':'Denied · '+amount+' HBAR exceeds the limit.';
+  document.getElementById('note').textContent=decision;return;
+ }
+ render();
+});
+document.getElementById('style').addEventListener('change',e=>document.body.classList.toggle('control',e.target.value==='control'));
+readPage();
+</script></body></html>
