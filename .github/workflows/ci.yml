@@ -1,0 +1,85 @@
+name: HiAgent checks
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: hiagent_ci
+          POSTGRES_PASSWORD: hiagent_ci
+          POSTGRES_DB: hiagent_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hiagent_ci -d hiagent_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HIAGENT_MODE: simulation
+      DATABASE_URL: postgresql://hiagent_ci:hiagent_ci@127.0.0.1:5432/hiagent_ci
+      BETTER_AUTH_SECRET: ci-fixture-key-hiagent-0123456789-abcdefgh
+      PUBLIC_WEB_URL: http://localhost:4173
+      ORIGIN: http://localhost:4173
+      API_PORT: 3035
+      API_HOST: 127.0.0.1
+      HIAGENT_API_INTERNAL: http://127.0.0.1:3035
+      REPORT_PRICE_TINYBAR: 500000000
+      TREASURY_LIMIT_TINYBAR: 1000000000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Unit tests
+        run: bun test
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Build
+        run: bun run build
+      - name: Probe public chain RPCs
+        continue-on-error: true
+        run: bun apps/api/scripts/probe-testnet.ts
+      - name: Install Firefox for browser acceptance
+        run: |
+          browser_pkg="$RUNNER_TEMP/hiagent-browser"
+          mkdir -p "$browser_pkg"
+          printf '%s\n' '{"private":true,"dependencies":{"playwright":"1.61.1"}}' > "$browser_pkg/package.json"
+          bun install --cwd "$browser_pkg"
+          "$browser_pkg/node_modules/.bin/playwright" install firefox --with-deps
+          echo "HIAGENT_PLAYWRIGHT=$browser_pkg/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: Simulation acceptance
+        run: |
+          bun apps/api/src/migrate.ts
+          bun apps/api/src/index.ts > /tmp/hiagent-api.log 2>&1 &
+          PORT=4173 node apps/web/build/index.js > /tmp/hiagent-web.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:4173/api/workspace >/dev/null; then break; fi
+            sleep 1
+          done
+          if ! bun scripts/acceptance-simulation.ts || ! bun scripts/acceptance-recovery.ts || ! bun apps/api/scripts/acceptance-wallet.ts || ! node scripts/acceptance-browser.mjs; then
+            cat /tmp/hiagent-api.log /tmp/hiagent-web.log
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hiagent-browser-screens
+          path: test-results/*.png
+          if-no-files-found: ignore
