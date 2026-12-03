@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { createSiweMessage } from 'viem/siwe';
-import { createAuth } from '../apps/api/src/auth';
-import { loadConfig } from '../apps/api/src/config';
-import { connectDatabase } from '../apps/api/src/db';
+import { createAuth } from '../src/auth';
+import { loadConfig } from '../src/config';
+import { connectDatabase } from '../src/db';
 
 const config = loadConfig();
 const { pool } = connectDatabase(config);

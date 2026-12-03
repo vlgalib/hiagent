@@ -55,7 +55,7 @@ jobs:
         run: bun run build
       - name: Probe public chain RPCs
         continue-on-error: true
-        run: bun scripts/probe-testnet.ts
+        run: bun apps/api/scripts/probe-testnet.ts
       - name: Install Firefox for browser acceptance
         run: |
           browser_pkg="$RUNNER_TEMP/hiagent-browser"
@@ -73,7 +73,7 @@ jobs:
             if curl -fsS http://localhost:4173/api/workspace >/dev/null; then break; fi
             sleep 1
           done
-          if ! bun scripts/acceptance-simulation.ts || ! bun scripts/acceptance-recovery.ts || ! bun scripts/acceptance-wallet.ts || ! node scripts/acceptance-browser.mjs; then
+          if ! bun scripts/acceptance-simulation.ts || ! bun scripts/acceptance-recovery.ts || ! bun apps/api/scripts/acceptance-wallet.ts || ! node scripts/acceptance-browser.mjs; then
             cat /tmp/hiagent-api.log /tmp/hiagent-web.log
             exit 1
           fi

@@ -1,6 +1,6 @@
 import { createPublicClient, http } from 'viem';
 import { hederaTestnet, mainnet } from 'viem/chains';
-import { ENS_PAYMENT_KEY } from '../apps/api/src/chain';
+import { ENS_PAYMENT_KEY } from '../src/chain';
 
 const ethereum = createPublicClient({
   chain: mainnet, transport: http('https://ethereum-rpc.publicnode.com', { timeout: 9000, retryCount: 0 }),

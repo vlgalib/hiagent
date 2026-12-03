@@ -5,6 +5,7 @@
   import { workspace } from '#lib/workspace.svelte.ts';
   import PageHeading from '#lib/PageHeading.svelte';
   import OperationPayment from '#lib/OperationPayment.svelte';
+  import ReportBody from '#lib/ReportBody.svelte';
 
   const jobs = $derived(workspace.data?.operations.filter((row) => row.kind === 'report') ?? []);
   const selected = $derived(jobs.find((row) => row.id === page.url.searchParams.get('id')) ?? jobs[0]);
@@ -30,7 +31,7 @@
         <article class="stack">
           <hr class="rule" />
           <h3>Report</h3>
-          <div class="report">{selected.report.markdown}</div>
+          <ReportBody markdown={selected.report.markdown} />
           <h3>Sources</h3>
           <ol class="sources">
             {#each selected.report.sources as source}
@@ -59,7 +60,6 @@
   .timeline span { color: var(--soft); text-align: right; }
   .job-link { display: grid; padding: 10px 12px; border-radius: 8px; text-decoration: none; }
   .job-link[aria-current] { background: var(--wash); }
-  .report { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
   .sources { list-style: decimal; padding-left: 1.35rem; margin: 0; }
   @media (max-width: 850px) { .detail { grid-template-columns: 1fr; } }
 </style>
