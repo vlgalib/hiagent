@@ -53,7 +53,7 @@ The Research Agent’s ENS name needs an Ethereum address record and the text re
 
 ## Design and verification
 
-[design/preview.html](design/preview.html) contains twelve linked mockups. Open it at 1440 px, use the visual direction selector, or navigate to `#fintech/agents` and `#control/agents`. Premium Fintech is the production design. The Control Plane uses a sidebar, a compact ledger and inspectors. The working app uses HiAI UI components and tokens and a responsive link strip for mobile navigation.
+[design/preview.html](design/preview.html) contains twelve linked mockups. Open it at 1440 px, use the visual direction selector, or navigate to `#fintech/agents` and `#control/agents`. The app uses Premium Fintech. Use **Show completed example** to inspect populated jobs, receipts and both policy decisions without running the sample flow. The Control Plane uses a sidebar, a compact ledger and inspectors. The working app uses HiAI UI components and tokens and a responsive link strip for mobile navigation.
 
 ```sh
 bun test

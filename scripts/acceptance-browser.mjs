@@ -36,7 +36,7 @@ try {
   const layouts = {};
   for (const style of ['fintech', 'control']) {
     for (const area of areas) {
-      await page.goto(previewOrigin + '/#' + style + '/' + area);
+      await page.goto(previewOrigin + '/?sample=complete#' + style + '/' + area);
       await page.locator('main h1').waitFor();
       await see(page.getByRole('navigation').locator('[aria-current="page"]').filter({ hasText: new RegExp('^' + area + '$', 'i') }));
       await layoutFits();

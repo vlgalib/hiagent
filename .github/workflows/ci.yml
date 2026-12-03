@@ -3,7 +3,6 @@ on:
   push:
     branches:
       - main
-      - feat/agentic-markets-mvp
   pull_request:
 
 permissions:
@@ -74,7 +73,7 @@ jobs:
             if curl -fsS http://localhost:4173/api/workspace >/dev/null; then break; fi
             sleep 1
           done
-          if ! bun scripts/acceptance-simulation.ts || ! bun scripts/acceptance-recovery.ts || ! node scripts/acceptance-browser.mjs; then
+          if ! bun scripts/acceptance-simulation.ts || ! bun scripts/acceptance-recovery.ts || ! bun scripts/acceptance-wallet.ts || ! node scripts/acceptance-browser.mjs; then
             cat /tmp/hiagent-api.log /tmp/hiagent-web.log
             exit 1
           fi

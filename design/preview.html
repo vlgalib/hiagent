@@ -60,7 +60,7 @@ table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1p
 </style>
 </head>
 <body>
-<header class="top"><div class="logo"><span class="mark" aria-hidden="true">H</span> HiAgent</div><div class="toolbar"><span>Design preview · Simulated data</span><select id="style" aria-label="Visual direction"><option value="fintech">Premium Fintech</option><option value="control">Agentic Control Plane</option></select></div></header>
+<header class="top"><div class="logo"><span class="mark" aria-hidden="true">H</span> HiAgent</div><div class="toolbar"><span>Design preview · Simulated data</span><a id="example" href="?sample=complete">Show completed example</a><select id="style" aria-label="Visual direction"><option value="fintech">Premium Fintech</option><option value="control">Agentic Control Plane</option></select></div></header>
 <div class="shell"><nav aria-label="Screens" id="nav"></nav><main id="view"></main></div>
 <script>
 const screens = ['Landing','Overview','Agents','Jobs','Treasury','Governance'];
@@ -76,7 +76,8 @@ const agents = [
   ['Treasury Agent', 'Balance and deposit proposals', 'Workspace agent', 'Included'],
   ['Policy Agent', 'Spending policy decisions', 'Workspace agent', 'Included']
 ];
-let screen = 'Landing', direction = 'fintech', job = 0, selected = '', approved = false, executed = false;
+const completed = new URLSearchParams(location.search).get('sample') === 'complete';
+let screen = 'Landing', direction = 'fintech', job = completed ? 3 : 0, selected = completed ? 'allow' : '', approved = completed, executed = completed;
 const link = (name, label = name) => '<a href="#'+direction+'/'+name.toLowerCase()+'">'+label+'</a>';
 const button = (action,label) => '<button class="primary" data-action="'+action+'">'+label+'</button>';
 const panel = (title, body, extra = '') => '<section class="panel '+extra+'"><h2>'+title+'</h2>'+body+'</section>';
@@ -99,7 +100,7 @@ const decision = () => {
   if(selected==='allow')return '<p class="notice">Allowed · 5 HBAR is within the limit.</p><div class="action">'+(executed?'Execution receipt <code>preview-treasury-001</code> · Simulated':approved?button('execute','Simulate execution'):button('approve','Approve testnet execution'))+'</div>';
   return '<p class="muted">Evaluate a proposal to see the decision.</p>';
 };
-const seen = new Set();
+const seen = new Set(completed ? ['allow', 'deny'] : []);
 const history = () => seen.size?table(['Deposit','Decision','Status'],[...seen].map(x=>x==='allow'?['5 HBAR','Allowed',executed?'Executed':approved?'Approved':'Awaiting approval']:['25 HBAR','Denied','No transaction'])):'<p class="muted">No decisions in this preview.</p>';
 const fintech = {
   Landing: () => '<div class="hero"><section class="stack"><p class="eyebrow">Agent services on Hedera Testnet</p><h1>Research you<br>can verify.</h1><p class="lead">Hire a Research Agent for a sourced DeFi Risk Report. Review the price before you pay, then verify the receipt on Hedera Testnet.</p><div>'+button('Agents','Browse agents')+'</div></section>'+panel('DeFi Risk Report','<p>Research Agent</p>'+table(['',''],[['Price','5 HBAR'],['Identity','ENS name and payment binding'],['Deliverable','Findings, cited sources and receipt']]),'offer')+'</div><div class="steps triple"><div><h2>Discover</h2><p>Resolve the agent’s ENS name and check the linked payment address.</p></div><div><h2>Pay</h2><p>Confirm the quoted amount with your Hedera Testnet wallet.</p></div><div><h2>Verify</h2><p>Open the report in Jobs and inspect the payment receipt.</p></div></div>',
@@ -120,6 +121,9 @@ const control = {
 function render(){
   document.body.classList.toggle('control',direction==='control');
   document.getElementById('style').value=direction;
+  const example = document.getElementById('example');
+  example.textContent = completed ? 'Start empty' : 'Show completed example';
+  example.href = (completed ? location.pathname : '?sample=complete') + '#' + direction + '/' + screen.toLowerCase();
   document.getElementById('nav').innerHTML=screens.map(name=>'<a href="#'+direction+'/'+name.toLowerCase()+'"'+(screen===name?' aria-current="page"':'')+'>'+name+'</a>').join('');
   document.getElementById('view').innerHTML=(direction==='control'?control:fintech)[screen]();
 }
