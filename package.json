@@ -1,0 +1,15 @@
+{
+  "name": "hiagent",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.0",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev:api": "bun run --filter @hiagent/api dev",
+    "dev:web": "bun run --filter @hiagent/web dev",
+    "migrate": "bun run --filter @hiagent/api migrate",
+    "test": "bun test",
+    "typecheck": "bun run --filter '*' typecheck",
+    "build": "bun run --filter @hiagent/web build"
+  }
+}

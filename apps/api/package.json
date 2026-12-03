@@ -1,0 +1,22 @@
+{
+  "name": "@hiagent/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --watch src/index.ts",
+    "start": "bun --env-file=../../.env src/index.ts",
+    "migrate": "bun --env-file=../../.env src/migrate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "better-auth": "1.6.13",
+    "drizzle-orm": "0.45.2",
+    "elysia": "1.4.29",
+    "postgres": "3.4.9",
+    "viem": "^2.49.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.0",
+    "typescript": "6.0.3"
+  }
+}
