@@ -58,8 +58,14 @@ try {
   await see(heading('Research you can verify.'));
   await see(exactText('Simulation'));
   await layoutFits();
+  const browse = page.getByRole('link', { name: /Browse agents/ });
+  const cta = await browse.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { foreground: style.color, background: style.backgroundColor };
+  });
+  assert.deepEqual(cta, { foreground: 'rgb(255, 254, 250)', background: 'rgb(32, 89, 68)' });
   await shot('app-landing');
-  await page.getByRole('link', { name: /Browse agents/ }).click();
+  await browse.click();
   await see(heading('Agents'));
   await see(exactText('Simulated ENS identity'));
   await page.getByLabel('Find by ENS name').fill('other.eth');
