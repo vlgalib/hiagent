@@ -103,47 +103,7 @@ const api = new Elysia({ serve: { maxRequestBodySize: 64 * 1024 } })
   .post('/api/proposals', async ({ request, body }) => {
     const user = await actor(request, true);
     return view(await service.propose(user.id, user.wallet, body.id, BigInt(body.amount)));
-  }, { body: t.Object({ id: uuid, amount: t.String({ pattern: '^[1-9][0-9]{0,18} })
-  .post('/api/proposals/:id/approve', async ({ request, params: { id } }) => {
-    const user = await actor(request, true);
-    return view(await service.approve(user.id, user.wallet, id));
-  }, { params })
-  .post('/api/operations/:id/transaction', async ({ request, params: { id }, body }) => {
-    const user = await actor(request, true);
-    return view(await service.submit(user.id, user.wallet, id, body.hash?.toLowerCase() as Hash | undefined));
-  }, { params, body: t.Object({ hash: t.Optional(t.String({ pattern: '^0x[a-fA-F0-9]{64}$' })) }) })
-  .post('/api/reports/:id/retry', async ({ request, params: { id } }) => {
-    const user = await actor(request, true);
-    return view(await service.retry(user.id, id));
-  }, { params });
-
-await pool.query('select 1 from operations limit 1');
-api.listen({ port: config.API_PORT, hostname: config.API_HOST });
-console.info('HiAgent API listening on ' + config.API_PORT + ' (' + mode + ')');
-
-function loop(operation: () => Promise<void>, delay: number) {
-  let stopping = false;
-  let timer: ReturnType<typeof setTimeout>;
-  const tick = async () => {
-    try {
-      await operation();
-    } catch {
-      console.error(JSON.stringify({ name: 'worker.iteration_failed' }));
-    } finally {
-      if (!stopping) timer = setTimeout(tick, delay);
-    }
-  };
-  timer = setTimeout(tick, delay);
-  return () => { stopping = true; clearTimeout(timer); };
-}
-const stopVerify = loop(service.verifyPending, 3500);
-const stopResearch = loop(service.runResearch, 1800);
-process.once('SIGTERM', () => {
-  stopVerify();
-  stopResearch();
-  void api.stop().then(() => pool.end());
-});
-, maxLength: 19 }) }) })
+  }, { body: t.Object({ id: uuid, amount: t.String({ pattern: '^[1-9][0-9]{0,18}$' }) }) })
   .post('/api/proposals/:id/approve', async ({ request, params: { id } }) => {
     const user = await actor(request, true);
     return view(await service.approve(user.id, user.wallet, id));

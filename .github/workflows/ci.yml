@@ -47,13 +47,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - name: Install dependencies
-        run: |
-          if [ -f bun.lock ]; then
-            bun install --frozen-lockfile
-          else
-            bun install
-            gzip -c bun.lock | base64 -w 120 | awk '{print "HIAGENT_LOCK " $0}'
-          fi
+        run: bun install --frozen-lockfile
       - name: Unit tests
         run: bun test
       - name: Typecheck
