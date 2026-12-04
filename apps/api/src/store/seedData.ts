@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   hbarToTinybar,
   type AgentDescriptor,
@@ -262,6 +263,9 @@ export const SEED_POLICY_DECISIONS: PolicyDecision[] = [
   }
 ];
 
+const SEED_REPORT_MARKDOWN =
+  '# Aave V3 Risk Report (HA-1042)\n\n- **TVL:** $18.42B\n- **Utilization:** 42.94%\n- **Risk Score:** Low-Medium (2.4 / 10)\n\n## Key Findings\nCollateral buffers remain above stress thresholds.';
+
 export const SEED_REPORT: ReportDocument = {
   id: 'rep_demo_ha1042_001',
   jobId: 'HA-1042',
@@ -301,9 +305,8 @@ export const SEED_REPORT: ReportDocument = {
       summary: 'Risk methodology and stress-test bounds'
     }
   ],
-  markdown:
-    '# Aave V3 Risk Report (HA-1042)\n\n- **TVL:** $18.42B\n- **Utilization:** 42.94%\n- **Risk Score:** Low-Medium (2.4 / 10)\n\n## Key Findings\nCollateral buffers remain above stress thresholds.',
-  reportHash: 'sha256:9b74c9897bac770ffc029102a200c5de59c2f3f0a4b89c8a2a8f7c4f0a3c1042',
+  markdown: SEED_REPORT_MARKDOWN,
+  reportHash: 'sha256:' + createHash('sha256').update(SEED_REPORT_MARKDOWN).digest('hex'),
   docsmintExportStatus: 'exported',
   snapshotAt: '2026-12-03T10:11:49.000Z'
 };

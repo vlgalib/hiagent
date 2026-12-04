@@ -94,7 +94,7 @@
       />
     </div>
     <div class="grid gap-6 xl:grid-cols-[1fr_340px]">
-      <div class="space-y-6">
+      <div class="min-w-0 space-y-6">
         <!-- Interactive Preflight Check (Attack the Agent) -->
         <section class="hi-card p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
