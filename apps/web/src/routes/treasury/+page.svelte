@@ -36,6 +36,31 @@
   let executingDefi = $state(false);
   let defiFeedback = $state<string | null>(null);
 
+  // Economy Sandbox (SIMULATION only, zero side effects)
+  let simDataCost = $state('2.40');
+  let simPrice = $state('24.00');
+  let simMaxBudget = $state('25.00');
+  let simMinReserve = $state('100.00');
+  let simMinMargin = $state(25);
+  let simResult = $state<{
+    survivalDecision: string;
+    decisionReason: string;
+    estimatedCostUnits: string;
+    recommendedPriceUnits: string;
+    expectedMarginPct: number;
+  } | null>(null);
+
+  async function runSandboxSimulation() {
+    const res = await api.simulateQuote({
+      dataCostHbar: simDataCost,
+      offeredPriceHbar: simPrice,
+      maxBudgetHbar: simMaxBudget,
+      minReserveHbar: simMinReserve,
+      minMarginPct: Number(simMinMargin)
+    });
+    simResult = res.breakdown;
+  }
+
   async function runBoundedDefi(target: string) {
     executingDefi = true;
     defiFeedback = null;
@@ -230,6 +255,61 @@
               <div class="mt-1 text-[#c7d3d7]">HOLD (balance preserved, no unauthorized transfer)</div>
             </div>
           </div>
+        </section>
+
+        <!-- Economy Sandbox (SIMULATION) -->
+        <section class="hi-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-white">Economy Sandbox</h2>
+              <span class="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                SIMULATION
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick={runSandboxSimulation}
+              class="hi-focus rounded-lg bg-[#2dd4bf] px-3 py-1.5 text-xs font-semibold text-[#06221e]"
+            >
+              Simulate Decision
+            </button>
+          </div>
+          <p class="text-xs text-[#8b9aa0]">
+            Isolated simulation using the live Survival & Budget Policy Engine (no transactions, no ledger changes).
+          </p>
+          <div class="grid gap-3 sm:grid-cols-5 text-xs">
+            <label class="space-y-1">
+              <span class="text-[#8b9aa0]">Data Cost (HBAR)</span>
+              <input bind:value={simDataCost} class="w-full rounded border border-[#1e282b] bg-[#0e1315] px-2.5 py-1.5 font-mono text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[#8b9aa0]">Offer Price (HBAR)</span>
+              <input bind:value={simPrice} class="w-full rounded border border-[#1e282b] bg-[#0e1315] px-2.5 py-1.5 font-mono text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[#8b9aa0]">Max Budget</span>
+              <input bind:value={simMaxBudget} class="w-full rounded border border-[#1e282b] bg-[#0e1315] px-2.5 py-1.5 font-mono text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[#8b9aa0]">Min Reserve</span>
+              <input bind:value={simMinReserve} class="w-full rounded border border-[#1e282b] bg-[#0e1315] px-2.5 py-1.5 font-mono text-white" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[#8b9aa0]">Min Margin %</span>
+              <input type="number" bind:value={simMinMargin} class="w-full rounded border border-[#1e282b] bg-[#0e1315] px-2.5 py-1.5 font-mono text-white" />
+            </label>
+          </div>
+          {#if simResult}
+            <div class="rounded-lg border border-[#1e282b] bg-[#0e1315] p-3 text-xs space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-[#2dd4bf]">Decision: {simResult.survivalDecision}</span>
+                <span class="font-mono text-[#8b9aa0]">
+                  Est. Cost: {formatTinybarToHbar(simResult.estimatedCostUnits)} HBAR · Margin: {simResult.expectedMarginPct.toFixed(1)}%
+                </span>
+              </div>
+              <div class="text-[#c7d3d7]">{simResult.decisionReason}</div>
+            </div>
+          {/if}
         </section>
 
         <!-- Cash Ledger -->

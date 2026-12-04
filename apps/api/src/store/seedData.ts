@@ -26,6 +26,9 @@ export const SEED_AGENTS: AgentDescriptor[] = [
     ensStatus: 'verified',
     recordVersion: 'v2.4.1',
     resolutionChain: 'Sepolia',
+    availability: 'available',
+    serviceOffer: 'Aave V3 DeFi Risk Report · 24.00 HBAR',
+    ensipStandards: ['ENSIP-25', 'ENSIP-26', 'ENSIP-28', 'ENSIP-31'],
     lastActivityAt: '2026-12-03T14:22:00.000Z',
     isSample: true
   },
@@ -44,6 +47,9 @@ export const SEED_AGENTS: AgentDescriptor[] = [
     ensStatus: 'verified',
     recordVersion: 'v2.1.0',
     resolutionChain: 'Sepolia',
+    availability: 'available',
+    serviceOffer: 'Aave V3 Market & Yield Bundle · 2.40 HBAR',
+    ensipStandards: ['ENSIP-25', 'ENSIP-26', 'ENSIP-28'],
     lastActivityAt: '2026-12-03T14:19:00.000Z',
     isSample: true
   },
@@ -62,6 +68,9 @@ export const SEED_AGENTS: AgentDescriptor[] = [
     ensStatus: 'verified',
     recordVersion: 'v2.4.1',
     resolutionChain: 'Sepolia',
+    availability: 'available',
+    serviceOffer: 'Deterministic Treasury Governance & Settlement',
+    ensipStandards: ['ENSIP-25', 'ENSIP-31'],
     lastActivityAt: '2026-12-03T14:23:00.000Z',
     isSample: true
   }

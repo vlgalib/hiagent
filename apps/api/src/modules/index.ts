@@ -6,4 +6,5 @@ export * from './evidenceStore';
 export * from './governanceAdapter';
 export * from './jobEngine';
 export * from './paymentAdapter';
+export * from './survivalEngine';
 export * from './treasuryEngine';

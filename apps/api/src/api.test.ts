@@ -109,4 +109,48 @@ describe('HiAgent API & Governance invariants', () => {
     expect(data.executed).toBe(false);
     expect(data.decision.verdict).toBe('DENY');
   });
+
+  test('Survival Mode rejects unprofitable job (cost spike -> REQUOTE 422)', async () => {
+    const res = await app.handle(
+      new Request('http://localhost/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: 'Unprofitable Report',
+          offeredPriceHbar: '24.00',
+          simulatedDataCostHbar: '18.00'
+        })
+      })
+    );
+    expect(res.status).toBe(422);
+    const data = (await res.json()) as { survivalDecision: string };
+    expect(data.survivalDecision).toBe('REQUOTE');
+  });
+
+  test('Agent Passport allows availability update but blocks owner override (403)', async () => {
+    const okRes = await app.handle(
+      new Request('http://localhost/agents/research.hiagent.eth/offer', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ availability: 'busy' })
+      })
+    );
+    expect(okRes.status).toBe(200);
+
+    const badRes = await app.handle(
+      new Request('http://localhost/agents/research.hiagent.eth/offer', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ownerAddress: '0x000000000000000000000000000000000000dead' })
+      })
+    );
+    expect(badRes.status).toBe(403);
+  });
+
+  test('Public Job Receipt /jobs/HA-1042/verify and /api/v1/discover return 200', async () => {
+    const verifyRes = await app.handle(new Request('http://localhost/jobs/HA-1042/verify'));
+    expect(verifyRes.status).toBe(200);
+    const discRes = await app.handle(new Request('http://localhost/api/v1/discover'));
+    expect(discRes.status).toBe(200);
+  });
 });

@@ -95,14 +95,41 @@
     </div>
     <div class="grid gap-6 xl:grid-cols-[1fr_340px]">
       <div class="space-y-6">
-        <!-- Interactive Preflight Check -->
+        <!-- Interactive Preflight Check (Attack the Agent) -->
         <section class="hi-card p-5 space-y-3">
-          <h2 class="text-sm font-semibold text-white">Policy Preflight Simulator (Allow / Deny)</h2>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white">Attack the Agent · Policy Preflight Simulator</h2>
+            <span class="text-[11px] text-[#8b9aa0]">Hedera & Sepolia are separate financial contours</span>
+          </div>
           <p class="text-xs text-[#8b9aa0]">
             Test deterministic policy rules against an allowlisted target
             (<code class="font-mono text-[#c7d3d7]">treasury.hiagent.eth</code>) or
             unapproved address (<code class="font-mono text-[#c7d3d7]">0x9f3d...e7b1</code>).
           </p>
+          <div class="flex flex-wrap gap-2 text-[11px]">
+            <button
+              type="button"
+              onclick={() => {
+                testTarget = 'treasury.hiagent.eth';
+                testAmountHbar = '24.00';
+                void runPreflightTest();
+              }}
+              class="hi-focus rounded border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-2.5 py-1 text-[#2dd4bf]"
+            >
+              Preset: Allowed Action
+            </button>
+            <button
+              type="button"
+              onclick={() => {
+                testTarget = '0x9f3d...e7b1';
+                testAmountHbar = '24.00';
+                void runPreflightTest();
+              }}
+              class="hi-focus rounded border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-red-300"
+            >
+              Preset: Blocked Action (Attack)
+            </button>
+          </div>
           <div class="grid gap-3 sm:grid-cols-[1fr_140px_auto] items-end text-xs">
             <label class="min-w-0 space-y-1">
               <span class="text-[#8b9aa0]">Target</span>

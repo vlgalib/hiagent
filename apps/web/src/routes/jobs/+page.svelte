@@ -20,9 +20,11 @@
   let statusFilter = $state('all');
   let loading = $state(true);
 
-  // Operator New Job flow
+  // Operator New Job flow (with Smart Quote & Survival Mode)
   let showCreate = $state(false);
   let newTitle = $state('Aave V3 Risk Report');
+  let offeredPriceHbar = $state('24.00');
+  let simulatedDataCostHbar = $state('2.40');
   let creating = $state(false);
   let pendingQuoteJob = $state<{ jobId: string; recipient: string; amount: string } | null>(null);
   let txInput = $state('');
@@ -79,7 +81,9 @@
       const res = await api.createJob({
         title: newTitle,
         requester: 'operator.hiagent.eth',
-        targetEns: 'research.hiagent.eth'
+        targetEns: 'research.hiagent.eth',
+        offeredPriceHbar,
+        simulatedDataCostHbar
       });
       jobs = [res.job, ...jobs];
       pendingQuoteJob = {
@@ -172,12 +176,50 @@
       {/if}
 
       {#if !pendingQuoteJob}
-        <div class="flex flex-wrap items-end gap-3">
-          <label class="flex-1 min-w-[220px] space-y-1 text-xs">
+        <div class="flex flex-wrap gap-2 text-[11px]">
+          <button
+            type="button"
+            onclick={() => {
+              offeredPriceHbar = '24.00';
+              simulatedDataCostHbar = '2.40';
+              actionError = null;
+            }}
+            class="hi-focus rounded border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-2.5 py-1 text-[#2dd4bf]"
+          >
+            Scenario A: Profitable (Data 2.40 HBAR → ACCEPT)
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              offeredPriceHbar = '24.00';
+              simulatedDataCostHbar = '18.00';
+              actionError = null;
+            }}
+            class="hi-focus rounded border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-amber-300"
+          >
+            Scenario B: Cost Spike (Data 18.00 HBAR → REQUOTE/REFUSE)
+          </button>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[1fr_140px_140px_auto] items-end">
+          <label class="min-w-0 space-y-1 text-xs">
             <span class="text-[#8b9aa0]">Service Title</span>
             <input
               bind:value={newTitle}
               class="w-full rounded-lg border border-[#1e282b] bg-[#0b0f10] px-3 py-2 text-sm text-white"
+            />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[#8b9aa0]">Offer (HBAR)</span>
+            <input
+              bind:value={offeredPriceHbar}
+              class="w-full rounded-lg border border-[#1e282b] bg-[#0b0f10] px-3 py-2 font-mono text-sm text-white"
+            />
+          </label>
+          <label class="space-y-1 text-xs">
+            <span class="text-[#8b9aa0]">Data Cost (HBAR)</span>
+            <input
+              bind:value={simulatedDataCostHbar}
+              class="w-full rounded-lg border border-[#1e282b] bg-[#0b0f10] px-3 py-2 font-mono text-sm text-white"
             />
           </label>
           <button
@@ -186,7 +228,7 @@
             onclick={createNewJob}
             class="hi-focus rounded-lg bg-[#2dd4bf] px-4 py-2 text-xs font-semibold text-[#06221e] disabled:opacity-50"
           >
-            {creating ? 'Quoting...' : 'Request Quote (24.00 HBAR)'}
+            {creating ? 'Evaluating...' : 'Evaluate & Quote'}
           </button>
         </div>
       {:else}
@@ -294,12 +336,20 @@
               </div>
               <p class="mt-1 text-xs text-[#8b9aa0]">{selectedJob.description}</p>
             </div>
-            <a
-              href="/jobs/{selectedJob.id}"
-              class="hi-focus rounded-lg border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-3 py-1.5 text-xs font-medium text-[#2dd4bf] hover:bg-[#2dd4bf]/20"
-            >
-              Open Full Report →
-            </a>
+            <div class="flex flex-wrap gap-2">
+              <a
+                href="/jobs/{selectedJob.id}/verify"
+                class="hi-focus rounded-lg border border-[#1e282b] bg-[#0e1315] px-3 py-1.5 text-xs font-medium text-[#e6edf0] hover:border-[#2dd4bf]/40"
+              >
+                Public Verify
+              </a>
+              <a
+                href="/jobs/{selectedJob.id}"
+                class="hi-focus rounded-lg border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-3 py-1.5 text-xs font-medium text-[#2dd4bf] hover:bg-[#2dd4bf]/20"
+              >
+                Open Full Report →
+              </a>
+            </div>
           </div>
 
           <div class="grid grid-cols-3 gap-3 text-xs">

@@ -6,7 +6,9 @@ import type {
   LedgerEntry,
   PolicyDecision,
   Quote,
-  ReportDocument
+  ReportDocument,
+  SmartQuoteBreakdown,
+  SurvivalMetrics
 } from '@hiagent/shared';
 
 export const API_BASE =
@@ -60,11 +62,66 @@ export const api = {
       report: ReportDocument | null;
       events: JobEvent[];
     }>(`/jobs/${encodeURIComponent(id)}`),
-  createJob: (payload: { title: string; requester: string; targetEns: string }) =>
+  createJob: (payload: {
+    title: string;
+    requester: string;
+    targetEns: string;
+    offeredPriceHbar?: string;
+    simulatedDataCostHbar?: string;
+  }) =>
     request<{ job: Job; quote: Quote }>('/jobs', {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  getSurvival: () => request<{ survival: SurvivalMetrics }>('/survival'),
+  simulateQuote: (payload: {
+    offeredPriceHbar?: string;
+    dataCostHbar?: string;
+    computeCostHbar?: string;
+    maxBudgetHbar?: string;
+    minReserveHbar?: string;
+    minMarginPct?: number;
+  }) =>
+    request<{ simulation: boolean; breakdown: SmartQuoteBreakdown }>('/quotes/simulate', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  getPublicVerify: (jobId: string) =>
+    request<{
+      publicVerification: boolean;
+      job: Job;
+      quote: Quote | null;
+      receipt: JobReceipt;
+      reportMeta: {
+        id: string;
+        reportHash: string;
+        snapshotAt: string;
+        sources: Array<{ name: string; url: string; snapshotAt: string; summary: string }>;
+        limitations: string[];
+        markdown: string;
+      } | null;
+      trustBoundaries: {
+        onChainVerified: string[];
+        serviceAttested: string[];
+        estimatedOnly: string[];
+      };
+    }>(`/jobs/${encodeURIComponent(jobId)}/verify`),
+  updateAgentOffer: (
+    ensName: string,
+    payload: {
+      servicePriceUnits?: string;
+      availability?: 'available' | 'busy' | 'paused';
+      serviceOffer?: string;
+      ownerAddress?: string;
+    }
+  ) =>
+    request<{ updated: boolean; agent: AgentDescriptor }>(
+      `/agents/${encodeURIComponent(ensName)}/offer`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      }
+    ),
   verifyPayment: (jobId: string, txId: string) =>
     request<{ verified: boolean; job: Job }>(
       `/jobs/${encodeURIComponent(jobId)}/payment/verify`,

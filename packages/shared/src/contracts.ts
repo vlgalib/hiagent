@@ -27,10 +27,47 @@ export const AgentDescriptorSchema = z.object({
   ensStatus: EnsStatusSchema,
   recordVersion: z.string(),
   resolutionChain: z.string(),
+  availability: z.enum(['available', 'busy', 'paused']).default('available'),
+  serviceOffer: z.string().default('Aave V3 DeFi Risk Report · 24.00 HBAR'),
+  ensipStandards: z.array(z.string()).default(['ENSIP-25', 'ENSIP-26', 'ENSIP-28', 'ENSIP-31']),
   lastActivityAt: z.string(),
   isSample: z.boolean().default(false)
 });
 export type AgentDescriptor = z.infer<typeof AgentDescriptorSchema>;
+
+export const SurvivalDecisionSchema = z.enum(['ACCEPT', 'REQUOTE', 'REFUSE', 'PAUSE']);
+export type SurvivalDecision = z.infer<typeof SurvivalDecisionSchema>;
+
+export const SmartQuoteBreakdownSchema = z.object({
+  dataCostUnits: z.string(),
+  computeCostUnits: z.string(),
+  inferenceCostUnits: z.string(),
+  networkFeeUnits: z.string(),
+  estimatedCostUnits: z.string(),
+  maxAllowedCostUnits: z.string(),
+  minMarginPct: z.number(),
+  expectedMarginPct: z.number(),
+  recommendedPriceUnits: z.string(),
+  policyVersion: z.string(),
+  survivalDecision: SurvivalDecisionSchema,
+  decisionReason: z.string(),
+  dataFreshnessSec: z.number()
+});
+export type SmartQuoteBreakdown = z.infer<typeof SmartQuoteBreakdownSchema>;
+
+export const SurvivalMetricsSchema = z.object({
+  availableBalanceUnits: z.string(),
+  reservedFundsUnits: z.string(),
+  minOperatingReserveUnits: z.string(),
+  remainingBudgetUnits: z.string(),
+  minAcceptableMarginPct: z.number(),
+  totalRevenueUnits: z.string(),
+  totalActualCostUnits: z.string(),
+  operatingResultUnits: z.string(),
+  estimatedRunwayJobs: z.number().nullable(),
+  status: SurvivalDecisionSchema
+});
+export type SurvivalMetrics = z.infer<typeof SurvivalMetricsSchema>;
 
 export const QuoteSchema = z.object({
   id: z.string(),
@@ -41,7 +78,8 @@ export const QuoteSchema = z.object({
   recipient: z.string(),
   expiresAt: z.string(),
   fxRateUsd: z.string().nullable(),
-  fxTimestamp: z.string().nullable()
+  fxTimestamp: z.string().nullable(),
+  breakdown: SmartQuoteBreakdownSchema.optional()
 });
 export type Quote = z.infer<typeof QuoteSchema>;
 
@@ -223,7 +261,9 @@ export type JobReceipt = z.infer<typeof JobReceiptSchema>;
 export const CreateJobRequestSchema = z.object({
   title: z.string().min(3).max(120).default('Aave V3 Risk Report'),
   requester: z.string().min(3).default('client.hiagent.eth'),
-  targetEns: z.string().min(3).default('research.hiagent.eth')
+  targetEns: z.string().min(3).default('research.hiagent.eth'),
+  offeredPriceHbar: z.string().optional(),
+  simulatedDataCostHbar: z.string().optional()
 });
 
 export const VerifyPaymentRequestSchema = z.object({

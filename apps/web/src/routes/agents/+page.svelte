@@ -39,6 +39,25 @@
       resolving = false;
     }
   }
+
+  async function updateOffer(availability: 'available' | 'busy', attemptOwnerOverride = false) {
+    if (!selected) return;
+    resolving = true;
+    resolutionNote = null;
+    try {
+      const res = await api.updateAgentOffer(selected.ensName, {
+        availability,
+        ...(attemptOwnerOverride ? { ownerAddress: '0x000000000000000000000000000000000000dead' } : {})
+      });
+      agents = agents.map((a) => (a.ensName === res.agent.ensName ? res.agent : a));
+      selected = res.agent;
+      resolutionNote = `Delegated update succeeded: availability=${res.agent.availability}`;
+    } catch (e) {
+      resolutionNote = e instanceof Error ? e.message : 'Delegated update rejected';
+    } finally {
+      resolving = false;
+    }
+  }
 </script>
 
 <div class="space-y-6">
@@ -164,6 +183,37 @@
             <div class="flex justify-between gap-3 border-b border-[#192124] pb-2">
               <dt class="text-[#8b9aa0]">Record Version</dt>
               <dd class="font-mono text-[#e6edf0]">{selected.recordVersion}</dd>
+            </div>
+            <div>
+              <dt class="text-[#8b9aa0] mb-1">Service Offer & ENSIP Standards</dt>
+              <dd class="rounded-lg bg-[#0e1315] p-2.5 text-[#c7d3d7] space-y-2">
+                <div>{selected.serviceOffer} · <span class="text-[#2dd4bf] capitalize">{selected.availability}</span></div>
+                <div class="flex flex-wrap gap-1">
+                  {#each selected.ensipStandards as std}
+                    <span class="rounded border border-[#1e282b] bg-[#111618] px-1.5 py-0.5 font-mono text-[10px] text-[#8b9aa0]">
+                      {std}
+                    </span>
+                  {/each}
+                </div>
+              </dd>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                disabled={resolving}
+                onclick={() => updateOffer(selected?.availability === 'available' ? 'busy' : 'available')}
+                class="hi-focus rounded border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-2.5 py-1 text-[11px] text-[#2dd4bf]"
+              >
+                Toggle Availability
+              </button>
+              <button
+                type="button"
+                disabled={resolving}
+                onclick={() => updateOffer('available', true)}
+                class="hi-focus rounded border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[11px] text-red-300"
+              >
+                Test Unauthorized Owner Override
+              </button>
             </div>
             <div>
               <dt class="text-[#8b9aa0] mb-1">Capability</dt>

@@ -9,6 +9,8 @@ import {
 } from '@hiagent/shared';
 import {
   agentRegistry,
+  evaluateSmartQuote,
+  getSurvivalMetrics,
   governanceAdapter,
   resolveAgentEns,
   treasuryEngine,
@@ -16,6 +18,19 @@ import {
 } from './modules';
 import { store } from './store/store';
 import { executeJobPipeline } from './worker/jobRunner';
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function checkRateLimit(key: string, maxPerMin = 60): boolean {
+  const now = Date.now();
+  const bucket = rateBuckets.get(key);
+  if (!bucket || now > bucket.resetAt) {
+    rateBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (bucket.count >= maxPerMin) return false;
+  bucket.count += 1;
+  return true;
+}
 
 function requireOperator(request: Request): { ok: true } | { ok: false; error: string } {
   const expected = process.env.OPERATOR_TOKEN;
@@ -41,6 +56,86 @@ export const app = new Elysia()
   .get('/agents', () => ({
     agents: agentRegistry.list()
   }))
+  .get('/api/v1/discover', ({ request, set }) => {
+    if (!checkRateLimit(request.headers.get('x-forwarded-for') || 'local', 60)) {
+      set.status = 429;
+      return { error: 'Rate limit exceeded' };
+    }
+    return {
+      protocol: 'hiagent-agent-api/v1',
+      service: 'DeFi Risk Report (Aave V3)',
+      paymentMechanism: 'hedera-testnet-native-hbar-mirror-node',
+      agents: agentRegistry.list().map((a) => ({
+        ensName: a.ensName,
+        role: a.role,
+        capability: a.capability,
+        availability: a.availability,
+        serviceOffer: a.serviceOffer,
+        paymentNetwork: a.paymentNetwork,
+        paymentRecipient: a.paymentRecipient,
+        ensipStandards: a.ensipStandards
+      })),
+      endpoints: {
+        quoteAndCreateJob: 'POST /jobs',
+        verifyPayment: 'POST /jobs/:id/payment/verify',
+        jobStatus: 'GET /jobs/:id',
+        publicVerifyReceipt: 'GET /jobs/:id/verify'
+      }
+    };
+  })
+  .patch('/agents/:ensName/offer', ({ params, body, request, set }) => {
+    const auth = requireOperator(request);
+    if (!auth.ok) {
+      set.status = 401;
+      return { error: auth.error };
+    }
+    const existing = agentRegistry.get(params.ensName);
+    if (!existing) {
+      set.status = 404;
+      return { error: `Agent ${params.ensName} not found` };
+    }
+    const payload = (body ?? {}) as {
+      servicePriceUnits?: string;
+      availability?: 'available' | 'busy' | 'paused';
+      serviceOffer?: string;
+      ownerAddress?: string;
+      paymentRecipient?: string;
+    };
+    if (payload.ownerAddress || payload.paymentRecipient) {
+      set.status = 403;
+      return {
+        error: 'Delegated agent key cannot modify ownerAddress or paymentRecipient (Owner role required)'
+      };
+    }
+    const updated = {
+      ...existing,
+      servicePriceUnits: payload.servicePriceUnits ?? existing.servicePriceUnits,
+      availability: payload.availability ?? existing.availability,
+      serviceOffer: payload.serviceOffer ?? existing.serviceOffer,
+      lastActivityAt: new Date().toISOString()
+    };
+    store.upsertAgent(updated);
+    return { updated: true, agent: updated };
+  })
+  .get('/survival', () => ({
+    survival: getSurvivalMetrics()
+  }))
+  .post('/quotes/simulate', ({ body, request, set }) => {
+    if (!checkRateLimit(request.headers.get('x-forwarded-for') || 'local', 120)) {
+      set.status = 429;
+      return { error: 'Rate limit exceeded' };
+    }
+    const payload = (body ?? {}) as Record<string, unknown>;
+    const breakdown = evaluateSmartQuote({
+      offeredPriceHbar: typeof payload.offeredPriceHbar === 'string' ? payload.offeredPriceHbar : undefined,
+      dataCostHbar: typeof payload.dataCostHbar === 'string' ? payload.dataCostHbar : undefined,
+      computeCostHbar: typeof payload.computeCostHbar === 'string' ? payload.computeCostHbar : undefined,
+      maxBudgetHbar: typeof payload.maxBudgetHbar === 'string' ? payload.maxBudgetHbar : undefined,
+      minReserveHbar: typeof payload.minReserveHbar === 'string' ? payload.minReserveHbar : undefined,
+      minMarginPct: typeof payload.minMarginPct === 'number' ? payload.minMarginPct : undefined
+    });
+    return { simulation: true, breakdown };
+  })
   .post('/agents/:ensName/resolve', async ({ params }) => {
     return agentRegistry.refreshFromEns(params.ensName);
   })
@@ -75,9 +170,27 @@ export const app = new Elysia()
       }
     }
 
+    const breakdown = evaluateSmartQuote({
+      offeredPriceHbar: parsed.data.offeredPriceHbar,
+      dataCostHbar: parsed.data.simulatedDataCostHbar
+    });
+
+    if (breakdown.survivalDecision !== 'ACCEPT') {
+      set.status = 422;
+      return {
+        error: breakdown.decisionReason,
+        survivalDecision: breakdown.survivalDecision,
+        breakdown
+      };
+    }
+
     const jobId = store.nextJobId();
     const quoteId = `quote-${jobId}`;
-    const amountUnits = hbarToTinybar('24.00');
+    const amountUnits = parsed.data.offeredPriceHbar
+      ? hbarToTinybar(parsed.data.offeredPriceHbar)
+      : breakdown.recommendedPriceUnits > hbarToTinybar('24.00')
+        ? breakdown.recommendedPriceUnits
+        : hbarToTinybar('24.00');
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 15 * 60_000).toISOString();
 
@@ -90,7 +203,8 @@ export const app = new Elysia()
       recipient,
       expiresAt,
       fxRateUsd: '0.0540',
-      fxTimestamp: now.toISOString()
+      fxTimestamp: now.toISOString(),
+      breakdown
     };
     store.saveQuote(quote);
 
@@ -267,6 +381,45 @@ export const app = new Elysia()
       return { error: `Receipt for job ${params.id} not yet issued` };
     }
     return { receipt };
+  })
+  .get('/jobs/:id/verify', ({ params, set }) => {
+    const job = store.getJob(params.id);
+    const receipt = store.getReceipt(params.id);
+    if (!job || !receipt) {
+      set.status = 404;
+      return { error: `Verified receipt for job ${params.id} not found` };
+    }
+    const report = job.reportId ? store.getReport(job.reportId) ?? null : null;
+    const quote = store.getQuote(job.quoteId) ?? null;
+    return {
+      publicVerification: true,
+      job: {
+        id: job.id,
+        title: job.title,
+        status: job.status,
+        requester: job.requester,
+        assignedAgents: job.assignedAgents,
+        createdAt: job.createdAt,
+        updatedAt: job.updatedAt
+      },
+      quote,
+      receipt,
+      reportMeta: report
+        ? {
+            id: report.id,
+            reportHash: report.reportHash,
+            snapshotAt: report.snapshotAt,
+            sources: report.sources,
+            limitations: report.limitations,
+            markdown: report.markdown
+          }
+        : null,
+      trustBoundaries: {
+        onChainVerified: receipt.paymentTxId ? ['paymentTxId', 'network', 'revenueUnits'] : [],
+        serviceAttested: ['reportHash', 'costBreakdown', 'sources'],
+        estimatedOnly: quote?.breakdown ? ['estimatedCostUnits', 'expectedMarginPct'] : []
+      }
+    };
   })
   .get('/treasury', () => treasuryEngine.getSummary())
   .post('/treasury/evaluate', ({ body, request, set }) => {

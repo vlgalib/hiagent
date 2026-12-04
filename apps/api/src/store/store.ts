@@ -95,6 +95,9 @@ export class HiAgentStore {
           role: a.role as AgentDescriptor['role'],
           paymentNetwork: a.paymentNetwork as Network,
           ensStatus: a.ensStatus as AgentDescriptor['ensStatus'],
+          availability: 'available',
+          serviceOffer: `${a.displayName} · Standard Service`,
+          ensipStandards: ['ENSIP-25', 'ENSIP-26', 'ENSIP-28', 'ENSIP-31'],
           lastActivityAt: a.lastActivityAt.toISOString()
         });
       }

@@ -1,16 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { PageHeader, StatsCard, StatusBadge } from '@hiai-gg/hiai-ui';
+  import { Pause, Play, RotateCcw } from 'lucide-svelte';
   import {
     formatTinybarToHbar,
     subSameAssetUnits,
     type AgentDescriptor,
     type Job,
     type JobEvent,
-    type LedgerEntry
+    type LedgerEntry,
+    type SurvivalMetrics
   } from '@hiagent/shared';
   import { api, subscribeJobEvents } from '$lib/api';
   import EvidenceInspector, { type EvidencePayload } from '$lib/components/EvidenceInspector.svelte';
+  import LiveEconomyMap, { type MapNode } from '$lib/components/LiveEconomyMap.svelte';
 
   let loading = $state(true);
   let error = $state<string | null>(null);
@@ -18,11 +21,43 @@
   let agents = $state<AgentDescriptor[]>([]);
   let events = $state<JobEvent[]>([]);
   let ledger = $state<LedgerEntry[]>([]);
+  let survival = $state<SurvivalMetrics | null>(null);
   let availableHbarUnits = $state('0');
   let revenueUnits = $state('0');
   let costUnits = $state('0');
   let activeTab = $state<'agents' | 'settlements'>('agents');
   let selectedEvidence = $state<EvidencePayload | null>(null);
+
+  // Replay Mode state (strictly read-only recorded run)
+  let mode = $state<'live' | 'replay'>('live');
+  let replayPlaying = $state(false);
+  let replayIndex = $state(0);
+
+  const visibleEvents = $derived(
+    mode === 'live' ? events : events.slice(0, Math.max(1, replayIndex + 1))
+  );
+  const currentStage = $derived(
+    visibleEvents[visibleEvents.length - 1]?.stage ?? 'settle'
+  );
+
+  $effect(() => {
+    if (mode !== 'replay' || !replayPlaying) return;
+    const timer = setInterval(() => {
+      if (replayIndex < events.length - 1) {
+        replayIndex += 1;
+        const evt = events[replayIndex];
+        if (evt) inspectEvent(evt);
+      } else {
+        replayPlaying = false;
+      }
+    }, 1100);
+    return () => clearInterval(timer);
+  });
+
+  function selectMapNode(node: MapNode) {
+    const evt = visibleEvents.findLast((e) => e.stage === node.stageKey) ?? visibleEvents[0];
+    if (evt) inspectEvent(evt);
+  }
 
   const activeJob = $derived(jobs[0] ?? null);
   const netUnits = $derived(
@@ -64,14 +99,16 @@
 
     (async () => {
       try {
-        const [jobsRes, agentsRes, treasuryRes] = await Promise.all([
+        const [jobsRes, agentsRes, treasuryRes, survivalRes] = await Promise.all([
           api.getJobs(),
           api.getAgents(),
-          api.getTreasury()
+          api.getTreasury(),
+          api.getSurvival()
         ]);
         jobs = jobsRes.jobs;
         agents = agentsRes.agents;
         ledger = treasuryRes.ledger;
+        survival = survivalRes.survival;
         availableHbarUnits = treasuryRes.hedera.availableUnits;
         revenueUnits = treasuryRes.hedera.revenueUnits;
         costUnits = treasuryRes.hedera.costUnits;
@@ -199,7 +236,14 @@
         <section class="hi-card p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-semibold text-white">Live Economy Flow</h2>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-white">Live Economy Map & Flow</h2>
+                {#if mode === 'replay'}
+                  <span class="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                    RECORDED RUN
+                  </span>
+                {/if}
+              </div>
               {#if activeJob}
                 <p class="text-xs text-[#8b9aa0]">
                   Run <a href="/jobs/{activeJob.id}" class="text-[#2dd4bf] hover:underline">{activeJob.id}</a>
@@ -207,14 +251,74 @@
                 </p>
               {/if}
             </div>
-            {#if activeJob}
-              <StatusBadge status={activeJob.status} size="sm" />
-            {/if}
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onclick={() => {
+                  mode = mode === 'live' ? 'replay' : 'live';
+                  replayIndex = 0;
+                  replayPlaying = mode === 'replay';
+                }}
+                class="hi-focus rounded-md border border-[#1e282b] bg-[#0e1315] px-2.5 py-1 text-xs text-[#e6edf0] hover:border-[#2dd4bf]/40"
+              >
+                {mode === 'live' ? 'Switch to Replay' : 'Back to Live'}
+              </button>
+              {#if mode === 'replay'}
+                <button
+                  type="button"
+                  onclick={() => (replayPlaying = !replayPlaying)}
+                  class="hi-focus inline-flex items-center gap-1 rounded-md bg-[#2dd4bf] px-2.5 py-1 text-xs font-semibold text-[#06221e]"
+                >
+                  {#if replayPlaying}
+                    <Pause class="h-3 w-3" /> Pause
+                  {:else}
+                    <Play class="h-3 w-3" /> Play
+                  {/if}
+                </button>
+                <button
+                  type="button"
+                  onclick={() => {
+                    replayIndex = 0;
+                    replayPlaying = true;
+                  }}
+                  aria-label="Restart replay"
+                  class="hi-focus rounded-md border border-[#1e282b] p-1 text-[#8b9aa0] hover:text-white"
+                >
+                  <RotateCcw class="h-3.5 w-3.5" />
+                </button>
+              {/if}
+              {#if activeJob}
+                <StatusBadge status={activeJob.status} size="sm" />
+              {/if}
+            </div>
           </div>
+
+          <LiveEconomyMap activeStage={currentStage} onSelectNode={selectMapNode} />
+
+          {#if survival}
+            <div class="grid gap-2 sm:grid-cols-4 rounded-lg border border-[#1e282b] bg-[#0e1315] p-3 text-xs">
+              <div>
+                <div class="text-[#8b9aa0]">Survival Status</div>
+                <div class="font-semibold text-[#2dd4bf]">{survival.status}</div>
+              </div>
+              <div>
+                <div class="text-[#8b9aa0]">Min Reserve</div>
+                <div class="font-mono text-white">{formatTinybarToHbar(survival.minOperatingReserveUnits)} HBAR</div>
+              </div>
+              <div>
+                <div class="text-[#8b9aa0]">Remaining Budget</div>
+                <div class="font-mono text-white">{formatTinybarToHbar(survival.remainingBudgetUnits)} HBAR</div>
+              </div>
+              <div>
+                <div class="text-[#8b9aa0]">Est. Runway</div>
+                <div class="font-mono text-white">{survival.estimatedRunwayJobs ?? '—'} jobs</div>
+              </div>
+            </div>
+          {/if}
 
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {#each stages as s}
-              {@const evt = stageEvent(s.key)}
+              {@const evt = visibleEvents.findLast((e) => e.stage === s.key)}
               <button
                 type="button"
                 onclick={() => evt && inspectEvent(evt)}
