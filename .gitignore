@@ -1,0 +1,9 @@
+node_modules/
+.svelte-kit/
+dist/
+build/
+.env
+.env.local
+*.log
+.DS_Store
+*:Zone.Identifier

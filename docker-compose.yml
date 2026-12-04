@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hiagent-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hiagent
+      POSTGRES_PASSWORD: hiagent
+      POSTGRES_DB: hiagent
+    ports:
+      - "5433:5432"
+    volumes:
+      - hiagent_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hiagent -d hiagent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hiagent_pgdata:

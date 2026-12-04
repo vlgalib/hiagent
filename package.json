@@ -1,0 +1,19 @@
+{
+  "name": "hiagent",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel dev:api dev:web",
+    "dev:api": "bun --filter @hiagent/api dev",
+    "dev:web": "bun --filter @hiagent/web dev",
+    "build": "bun run --filter @hiagent/shared build && bun run --filter @hiagent/api build && bun run --filter @hiagent/web build",
+    "typecheck": "bun run --filter @hiagent/shared typecheck && bun run --filter @hiagent/api typecheck && bun run --filter @hiagent/web typecheck",
+    "test": "bun test packages/shared apps/api",
+    "db:push": "bun --filter @hiagent/api db:push",
+    "preflight": "bun run apps/api/src/scripts/preflight.ts"
+  }
+}

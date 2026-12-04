@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "@hiai-gg/hiai-ui/styles/tokens.css";
+
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --hi-bg: #0b0f10;
+  --hi-surface: #111618;
+  --hi-surface-2: #151c1f;
+  --hi-border: #1e282b;
+  --hi-mint: #2dd4bf;
+  --hi-mint-soft: rgba(45, 212, 191, 0.14);
+  --hi-text: #e6edf0;
+  --hi-muted: #8b9aa0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--hi-bg);
+  color: var(--hi-text);
+}
+
+.hi-card {
+  background-color: var(--hi-surface);
+  border: 1px solid var(--hi-border);
+  border-radius: 0.75rem;
+}
+
+.hi-card-mint {
+  background: linear-gradient(135deg, rgba(20, 83, 74, 0.28), rgba(17, 22, 24, 0.95));
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  border-radius: 0.75rem;
+}
+
+.hi-focus:focus-visible {
+  outline: 2px solid var(--hi-mint);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
