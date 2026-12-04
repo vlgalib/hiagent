@@ -72,41 +72,46 @@
     description="Deterministic policy evaluation, Owner/Approver/Executor roles, and Allow/Deny proofs"
   />
 
-  <div class="grid gap-4 sm:grid-cols-3">
-    <StatsCard label="Governance Roles" value={roles.length} accent="primary" />
-    <StatsCard
-      label="Allowed Decisions"
-      value={decisions.filter((d) => d.verdict === 'ALLOW').length}
-      accent="success"
-    />
-    <StatsCard
-      label="Denied (Preflight)"
-      value={decisions.filter((d) => d.verdict === 'DENY').length}
-      accent="danger"
-    />
-  </div>
-
   {#if loading}
+    <div class="grid gap-4 sm:grid-cols-3">
+      {#each [1, 2, 3] as _}
+        <div class="hi-card h-24 animate-pulse"></div>
+      {/each}
+    </div>
     <div class="hi-card h-64 animate-pulse"></div>
   {:else}
+    <div class="grid gap-4 sm:grid-cols-3">
+      <StatsCard label="Governance Roles" value={roles.length} accent="primary" />
+      <StatsCard
+        label="Allowed Decisions"
+        value={decisions.filter((d) => d.verdict === 'ALLOW').length}
+        accent="success"
+      />
+      <StatsCard
+        label="Denied (Preflight)"
+        value={decisions.filter((d) => d.verdict === 'DENY').length}
+        accent="danger"
+      />
+    </div>
     <div class="grid gap-6 xl:grid-cols-[1fr_340px]">
       <div class="space-y-6">
         <!-- Interactive Preflight Check -->
         <section class="hi-card p-5 space-y-3">
           <h2 class="text-sm font-semibold text-white">Policy Preflight Simulator (Allow / Deny)</h2>
           <p class="text-xs text-[#8b9aa0]">
-            Test deterministic policy rules against an allowlisted target (`treasury.hiagent.eth`) or
-            unapproved address (`0x9f3d...e7b1`).
+            Test deterministic policy rules against an allowlisted target
+            (<code class="font-mono text-[#c7d3d7]">treasury.hiagent.eth</code>) or
+            unapproved address (<code class="font-mono text-[#c7d3d7]">0x9f3d...e7b1</code>).
           </p>
-          <div class="flex flex-wrap items-end gap-3 text-xs">
-            <label class="flex-1 min-w-[200px] space-y-1">
+          <div class="grid gap-3 sm:grid-cols-[1fr_140px_auto] items-end text-xs">
+            <label class="min-w-0 space-y-1">
               <span class="text-[#8b9aa0]">Target</span>
               <input
                 bind:value={testTarget}
                 class="w-full rounded-lg border border-[#1e282b] bg-[#0e1315] px-3 py-2 font-mono text-white"
               />
             </label>
-            <label class="w-36 space-y-1">
+            <label class="w-full space-y-1">
               <span class="text-[#8b9aa0]">Amount (HBAR)</span>
               <input
                 bind:value={testAmountHbar}
@@ -117,7 +122,7 @@
               type="button"
               disabled={runningTest}
               onclick={runPreflightTest}
-              class="hi-focus rounded-lg bg-[#2dd4bf] px-4 py-2 font-semibold text-[#06221e] disabled:opacity-50"
+              class="hi-focus w-full sm:w-auto rounded-lg bg-[#2dd4bf] px-4 py-2 font-semibold text-[#06221e] disabled:opacity-50"
             >
               {runningTest ? 'Evaluating...' : 'Evaluate Policy'}
             </button>

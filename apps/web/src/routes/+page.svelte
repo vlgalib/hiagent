@@ -63,7 +63,8 @@
           <h2 class="text-sm font-semibold text-white">Hedera Testnet</h2>
         </div>
         <p class="text-xs leading-relaxed text-[#8b9aa0]">
-          Native HBAR payments verified via Mirror Node with single-use `(network, txId)`
+          Native HBAR payments verified via Mirror Node with single-use
+          <code class="font-mono text-[#c7d3d7]">(network, txId)</code>
           idempotency and bounded DeFi treasury execution.
         </p>
         <div class="inline-flex items-center gap-1.5 text-[11px] text-[#2dd4bf]">
@@ -78,8 +79,10 @@
           <h2 class="text-sm font-semibold text-white">ENSv2 (Sepolia)</h2>
         </div>
         <p class="text-xs leading-relaxed text-[#8b9aa0]">
-          Dynamic discovery of `research.hiagent.eth`, `data.hiagent.eth`, and
-          `treasury.hiagent.eth` with owner, capability, and payment descriptor checks.
+          Dynamic discovery of <code class="font-mono text-[#c7d3d7]">research.hiagent.eth</code>,
+          <code class="font-mono text-[#c7d3d7]">data.hiagent.eth</code>, and
+          <code class="font-mono text-[#c7d3d7]">treasury.hiagent.eth</code> with owner,
+          capability, and payment descriptor checks.
         </p>
         <div class="inline-flex items-center gap-1.5 text-[11px] text-[#2dd4bf]">
           <CheckCircle2 class="h-3.5 w-3.5" />

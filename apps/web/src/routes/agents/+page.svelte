@@ -47,19 +47,23 @@
     description="ENSv2-identified autonomous agents, capabilities, budgets, and live Sepolia resolution"
   />
 
-  <div class="grid gap-4 sm:grid-cols-3">
-    <StatsCard label="Registered Agents" value={agents.length} accent="primary" />
-    <StatsCard
-      label="Verified ENSv2"
-      value={agents.filter((a) => a.ensStatus === 'verified').length}
-      accent="success"
-    />
-    <StatsCard label="Resolution Chain" value="Sepolia (ENSv2)" accent="info" />
-  </div>
-
   {#if loading}
+    <div class="grid gap-4 sm:grid-cols-3">
+      {#each [1, 2, 3] as _}
+        <div class="hi-card h-24 animate-pulse"></div>
+      {/each}
+    </div>
     <div class="hi-card h-48 animate-pulse"></div>
   {:else}
+    <div class="grid gap-4 sm:grid-cols-3">
+      <StatsCard label="Registered Agents" value={agents.length} accent="primary" />
+      <StatsCard
+        label="Verified ENSv2"
+        value={agents.filter((a) => a.ensStatus === 'verified').length}
+        accent="success"
+      />
+      <StatsCard label="Resolution Chain" value="Sepolia (ENSv2)" accent="info" />
+    </div>
     <div class="grid gap-6 xl:grid-cols-[1fr_360px]">
       <!-- Registry Table -->
       <section class="hi-card p-5 space-y-4">
