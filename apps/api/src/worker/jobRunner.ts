@@ -70,6 +70,45 @@ async function fetchAaveV3Snapshot(): Promise<AaveSnapshot> {
 async function synthesizeRiskSummary(aave: AaveSnapshot): Promise<string> {
   const fallback = `Automated risk assessment generated at ${aave.snapshotAt}. Aave V3 TVL measured at ${aave.tvlUsd} with Ethereum WETH supply APY at ${aave.ethSupplyApyPct} and USDC borrow APY at ${aave.usdcBorrowApyPct}; collateral buffers remain within healthy bounds.`;
 
+  const openaiKey = process.env.OPENAI_API_KEY;
+  if (openaiKey) {
+    try {
+      const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openaiKey}`
+        },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are an institutional DeFi risk analyst. Write a concise 2-sentence summary using only the provided verified metrics. Do not invent numbers.'
+            },
+            {
+              role: 'user',
+              content: `Aave V3 metrics: TVL=${aave.tvlUsd}, WETH Supply APY=${aave.ethSupplyApyPct}, USDC Borrow APY=${aave.usdcBorrowApyPct}, Utilization=${aave.utilizationPct}.`
+            }
+          ]
+        })
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const text = data.choices?.[0]?.message?.content?.trim();
+        if (text) return text;
+      }
+    } catch {
+      // fall through
+    }
+  }
+
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     try {
