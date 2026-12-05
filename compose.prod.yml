@@ -1,0 +1,74 @@
+services:
+  hiagent-postgres:
+    image: postgres:16-alpine
+    container_name: hiagent-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hiagent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hiagent_prod_pw}
+      POSTGRES_DB: hiagent
+    volumes:
+      - hiagent_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hiagent -d hiagent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - hiagent_net
+
+  hiagent-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: hiagent-prod-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://hiagent:${POSTGRES_PASSWORD:-hiagent_prod_pw}@hiagent-postgres:5432/hiagent
+      PORT: 3001
+    depends_on:
+      hiagent-postgres:
+        condition: service_healthy
+    networks:
+      - hiagent_net
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hiagent-api.rule=Host(`agent.hiai.gg`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.hiagent-api.entrypoints=https"
+      - "traefik.http.routers.hiagent-api.tls=true"
+      - "traefik.http.routers.hiagent-api.tls.certresolver=letsencrypt"
+      - "traefik.http.middlewares.hiagent-strip.stripprefix.prefixes=/api"
+      - "traefik.http.routers.hiagent-api.middlewares=hiagent-strip"
+      - "traefik.http.services.hiagent-api.loadbalancer.server.port=3001"
+
+  hiagent-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        PUBLIC_API_URL: https://agent.hiai.gg/api
+    container_name: hiagent-prod-web
+    restart: unless-stopped
+    depends_on:
+      - hiagent-api
+    networks:
+      - hiagent_net
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hiagent-web.rule=Host(`agent.hiai.gg`)"
+      - "traefik.http.routers.hiagent-web.entrypoints=https"
+      - "traefik.http.routers.hiagent-web.tls=true"
+      - "traefik.http.routers.hiagent-web.tls.certresolver=letsencrypt"
+      - "traefik.http.services.hiagent-web.loadbalancer.server.port=3000"
+
+volumes:
+  hiagent_prod_pgdata:
+
+networks:
+  hiagent_net:
+  coolify:
+    external: true

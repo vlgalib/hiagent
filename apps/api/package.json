@@ -10,6 +10,8 @@
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
+    "@bloxchain/contracts": "^2.0.0",
+    "@bloxchain/sdk": "^2.0.2",
     "@elysiajs/cors": "^1.2.0",
     "@hashgraph/sdk": "^2.60.0",
     "@hiagent/shared": "workspace:*",
