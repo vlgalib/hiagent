@@ -15,4 +15,9 @@ bun run dev
 ```
 - Web UI: `http://localhost:5173`
 - API Health: `http://localhost:3001/health`
-- Default Operator Token (`.env`): `hiagent-operator-dev-token`
+- Default Operator Token (`.env.example`): `hiagent-operator-dev-token`
+
+## Verified Live Testnet Evidence
+- **Sepolia ENSv2 Identity (`hiagent-demo.eth`):** https://sepolia.explorer.ens.domains/hiagent-demo.eth (`0xA4723ede84b83993cf4C1A5eE3e579AF39b255b6`)
+- **Real Hedera Testnet Payment (`HA-1047`, `24.00 HBAR` from `0.0.11753439` → `0.0.11751211`):** https://hashscan.io/testnet/transaction/0.0.11753439%401796513236.491302780
+- **Hedera Consensus Service Topic (`0.0.11752791`, `Seq #1–#4`):** https://hashscan.io/testnet/topic/0.0.11752791

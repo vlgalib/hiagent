@@ -32,20 +32,22 @@ async function main() {
   const estCostEth = Number(gasPrice * 16_777_216n) / 1e18;
   console.log(`Sepolia gasPrice=${gasPrice} wei, max 16.77M gas cost=${estCostEth.toFixed(6)} ETH`);
 
-  const { result: predictedAddr, request } = await publicClient.simulateContract({
-    account: account.address,
+  console.log('Sending BasicFactory.cloneBlox with explicit gas=16777216...');
+  const hash = await walletClient.writeContract({
     address: BASIC_FACTORY,
     abi: BasicFactoryAbi,
     functionName: 'cloneBlox',
     args: [account.address, broadcasterAddr, recoveryAddr, 86400n],
     gas: 16_777_216n
   });
-
-  console.log(`Cloning Bloxchain BasicAccount (predicted=${predictedAddr})...`);
-  const hash = await walletClient.writeContract(request);
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   console.log(`Tx status: ${receipt.status} | https://sepolia.etherscan.io/tx/${hash}`);
-  console.log(`BLOXCHAIN_GOVERNED_ACCOUNT=${predictedAddr}`);
+  console.log('Logs count:', receipt.logs.length);
+  for (const log of receipt.logs) {
+    if (log.topics.length >= 3) {
+      console.log('Topic2 (possible clone):', '0x' + log.topics[2]!.slice(26));
+    }
+  }
 }
 
 main().catch((err) => {
