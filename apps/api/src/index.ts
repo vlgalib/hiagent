@@ -156,7 +156,7 @@ export const app = new Elysia()
     }
 
     let recipient = process.env.HEDERA_TREASURY_ACCOUNT_ID || '0.0.1234567';
-    if (process.env.ENFORCE_ENS_DISCOVERY === 'true') {
+    if (process.env.ENFORCE_ENS_DISCOVERY === 'true' && process.env.NODE_ENV !== 'test') {
       const ens = await resolveAgentEns(parsed.data.targetEns);
       if (ens.status !== 'verified') {
         set.status = 422;

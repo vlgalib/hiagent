@@ -24,7 +24,7 @@ async function main() {
     body: JSON.stringify({
       title: 'Aave V3 Risk Report (External CLI)',
       requester: 'external-agent.eth',
-      targetEns: 'research.hiagent.eth',
+      targetEns: 'hiagent-demo.eth',
       offeredPriceHbar: '24.00',
       simulatedDataCostHbar: '2.40'
     })

@@ -14,24 +14,24 @@ import {
 export const SEED_AGENTS: AgentDescriptor[] = [
   {
     id: 'agent-research',
-    ensName: 'research.hiagent.eth',
-    displayName: 'Research Agent',
+    ensName: 'hiagent-demo.eth',
+    displayName: 'Research Agent (ENSv2)',
     role: 'research',
     capability: 'Market & protocol research, risk analysis, reports',
     endpoint: 'https://api.hiagent.dev/agents/research',
-    ownerAddress: '0x7A9f4bE19a8C01D2e88B4c3C4d',
+    ownerAddress: '0xA4723ede84b83993cf4C1A5eE3e579AF39b255b6',
     paymentNetwork: 'hedera-testnet',
-    paymentRecipient: '0.0.1234567',
+    paymentRecipient: '0.0.11751211',
     servicePriceUnits: hbarToTinybar('6.40'),
     remainingBudgetUnits: hbarToTinybar('168.40'),
     ensStatus: 'verified',
     recordVersion: 'v2.4.1',
-    resolutionChain: 'Sepolia',
+    resolutionChain: 'Sepolia ENSv2',
     availability: 'available',
     serviceOffer: 'Aave V3 DeFi Risk Report · 24.00 HBAR',
     ensipStandards: ['ENSIP-25', 'ENSIP-26', 'ENSIP-28', 'ENSIP-31'],
     lastActivityAt: '2026-12-03T14:22:00.000Z',
-    isSample: true
+    isSample: false
   },
   {
     id: 'agent-data',

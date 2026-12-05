@@ -56,7 +56,7 @@ describe('HiAgent API & Governance invariants', () => {
         body: JSON.stringify({
           title: 'Aave V3 Risk Report',
           requester: 'client.hiagent.eth',
-          targetEns: 'research.hiagent.eth'
+          targetEns: 'hiagent-demo.eth'
         })
       })
     );
@@ -129,7 +129,7 @@ describe('HiAgent API & Governance invariants', () => {
 
   test('Agent Passport allows availability update but blocks owner override (403)', async () => {
     const okRes = await app.handle(
-      new Request('http://localhost/agents/research.hiagent.eth/offer', {
+      new Request('http://localhost/agents/hiagent-demo.eth/offer', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ availability: 'busy' })
@@ -138,7 +138,7 @@ describe('HiAgent API & Governance invariants', () => {
     expect(okRes.status).toBe(200);
 
     const badRes = await app.handle(
-      new Request('http://localhost/agents/research.hiagent.eth/offer', {
+      new Request('http://localhost/agents/hiagent-demo.eth/offer', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ownerAddress: '0x000000000000000000000000000000000000dead' })

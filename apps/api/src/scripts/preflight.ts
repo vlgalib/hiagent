@@ -17,9 +17,11 @@ async function runPreflight() {
 
   // 2. Sepolia ENSv2 Resolution
   const ensRes = await resolveAgentEns(
-    process.env.ENS_RESEARCH_NAME || 'research.hiagent.eth'
+    process.env.ENS_RESEARCH_NAME || 'hiagent-demo.eth'
   );
-  console.log(`[Sepolia ENS] ${ensRes.ensName} -> ${ensRes.status}`, ensRes.error ?? '');
+  console.log(`[Sepolia ENS] ${ensRes.ensName} -> ${ensRes.status}`, ensRes.ownerAddress ?? ensRes.error ?? '');
+  const rootEns = await resolveAgentEns('hiagent-demo.eth');
+  console.log(`[Sepolia ENSv2 Root] hiagent-demo.eth -> ${rootEns.status}`, rootEns.ownerAddress ?? rootEns.error ?? '');
 
   // 3. DeFiLlama Aave V3 TVL
   try {
