@@ -1,5 +1,4 @@
 import {
-  AccountBalanceQuery,
   AccountId,
   Client,
   ContractExecuteTransaction,
@@ -197,6 +196,7 @@ export async function anchorReceiptToHcs(params: {
     const tx = await new TopicMessageSubmitTransaction()
       .setTopicId(topicId)
       .setMessage(payload)
+      .setNodeAccountIds([AccountId.fromString('0.0.3')])
       .execute(conn.client);
     const receipt = await tx.getReceipt(conn.client);
     const txId = tx.transactionId.toString();
@@ -230,6 +230,19 @@ export interface BoundedDefiResult {
   reason?: string;
 }
 
+async function fetchMirrorBalanceTinybars(accountId: string): Promise<string> {
+  try {
+    const res = await fetch(`${MIRROR_URL}/api/v1/accounts/${accountId}`, {
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) return '0';
+    const data = (await res.json()) as { balance?: { balance?: number } };
+    return String(data.balance?.balance ?? 0);
+  } catch {
+    return '0';
+  }
+}
+
 /**
  * Execute 1 bounded testnet treasury operation on Hedera Testnet,
  * capturing before/after HBAR balances and explorer receipt.
@@ -254,10 +267,7 @@ export async function executeBoundedDefiAction(params: {
   }
 
   try {
-    const beforeQuery = await new AccountBalanceQuery()
-      .setAccountId(conn.operatorId)
-      .execute(conn.client);
-    const beforeTinybars = beforeQuery.hbars.toTinybars().toString();
+    const beforeTinybars = await fetchMirrorBalanceTinybars(conn.operatorId.toString());
 
     const hbarAmount = Hbar.fromTinybars(Number(params.amountTinybars));
     const routerId = ContractId.fromString(
@@ -282,13 +292,11 @@ export async function executeBoundedDefiAction(params: {
       .setPayableAmount(hbarAmount)
       .setFunction('swapExactETHForTokens', fnParams)
       .setTransactionMemo(params.memo.slice(0, 100))
+      .setNodeAccountIds([AccountId.fromString('0.0.3')])
       .execute(conn.client);
     await tx.getReceipt(conn.client);
 
-    const afterQuery = await new AccountBalanceQuery()
-      .setAccountId(conn.operatorId)
-      .execute(conn.client);
-    const afterTinybars = afterQuery.hbars.toTinybars().toString();
+    const afterTinybars = await fetchMirrorBalanceTinybars(conn.operatorId.toString());
     const txId = tx.transactionId.toString();
 
     return {
