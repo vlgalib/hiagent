@@ -11,7 +11,7 @@
   let loading = $state(true);
 
   // Interactive Policy Preflight Simulator
-  let testTarget = $state('0x9f3d...e7b1');
+  let testTarget = $state('treasury.hiagent.eth');
   let testAmountHbar = $state('24.00');
   let runningTest = $state(false);
   let evalError = $state<string | null>(null);
@@ -107,7 +107,7 @@
           </div>
           <p class="text-xs text-[#8b9aa0]">
             Test deterministic policy rules against an allowlisted target
-            (<code class="font-mono text-[#c7d3d7]">treasury.hiagent.eth</code>) or
+            (<code class="font-mono text-[#c7d3d7]">treasury.hiagent.eth</code>) or an
             unapproved address (<code class="font-mono text-[#c7d3d7]">0x9f3d...e7b1</code>).
           </p>
           <div class="flex flex-wrap gap-2 text-[11px]">
@@ -125,7 +125,7 @@
             <button
               type="button"
               onclick={() => {
-                testTarget = '0x9f3d...e7b1';
+                testTarget = '0x9f3d00000000000000000000000000000000e7b1';
                 testAmountHbar = '24.00';
                 void runPreflightTest();
               }}

@@ -13,6 +13,7 @@
     "build": "bun run --filter @hiagent/shared build && bun run --filter @hiagent/api build && bun run --filter @hiagent/web build",
     "typecheck": "bun run --filter @hiagent/shared typecheck && bun run --filter @hiagent/api typecheck && bun run --filter @hiagent/web typecheck",
     "test": "bun test packages/shared apps/api",
+    "mcp": "bun --filter @hiagent/api mcp",
     "db:push": "bun --filter @hiagent/api db:push",
     "preflight": "bun run apps/api/src/scripts/preflight.ts"
   }

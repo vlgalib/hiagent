@@ -7,6 +7,7 @@ import {
   type Job,
   type Quote
 } from '@hiagent/shared';
+import { handleMcpRequest, type McpJsonRpcRequest } from './mcp';
 import {
   agentRegistry,
   evaluateSmartQuote,
@@ -45,14 +46,26 @@ function requireOperator(request: Request): { ok: true } | { ok: false; error: s
 export const app = new Elysia()
   .use(
     cors({
-      origin: process.env.CORS_ORIGIN || '*'
+      origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+      allowedHeaders: ['Content-Type', 'X-Operator-Token', 'Authorization']
     })
   )
   .get('/health', () => ({
     status: 'ok',
     service: 'hiagent-api',
+    mcp: true,
     timestamp: new Date().toISOString()
   }))
+  .post('/mcp', async ({ body, request, set }) => {
+    const token = process.env.OPERATOR_TOKEN;
+    if (!token || request.headers.get('authorization') !== 'Bearer ' + token) {
+      set.status = 401;
+      return { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Operator token required' } };
+    }
+    const req = body as McpJsonRpcRequest;
+    const res = await handleMcpRequest(req);
+    return res ?? { ok: true };
+  })
   .get('/agents', () => ({
     agents: agentRegistry.list()
   }))
