@@ -53,8 +53,9 @@
   });
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && mobileMenuOpen) {
-      mobileMenuOpen = false;
+    if (e.key === 'Escape') {
+      if (mobileMenuOpen) mobileMenuOpen = false;
+      if (showOperatorModal) showOperatorModal = false;
     }
   }
 </script>
@@ -203,8 +204,20 @@
       </header>
 
       {#if showOperatorModal}
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div class="hi-card w-full max-w-md p-5 space-y-4">
+        <div
+          role="presentation"
+          onclick={() => (showOperatorModal = false)}
+          class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Unlock Operator Mode"
+            tabindex="-1"
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => e.key === 'Escape' && (showOperatorModal = false)}
+            class="hi-card w-full max-w-md p-5 space-y-4"
+          >
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold text-white">Unlock Operator Mode</h2>
               <button
@@ -216,7 +229,7 @@
               </button>
             </div>
             <p class="text-xs text-[#8b9aa0]">
-              Enter `OPERATOR_TOKEN` (default dev: <code class="text-[#2dd4bf]">hiagent-operator-dev-token</code>)
+              Enter <code class="text-[#c7d3d7]">OPERATOR_TOKEN</code> (default dev: <code class="text-[#2dd4bf]">hiagent-operator-dev-token</code>)
               to create jobs, verify Hedera payments, and run policy checks.
             </p>
             <input
