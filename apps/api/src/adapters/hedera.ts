@@ -33,10 +33,13 @@ export async function verifyHederaPayment(params: {
   expectedMinUnits: string;
 }): Promise<HederaVerificationResult> {
   const { txId, expectedRecipient, expectedMinUnits } = params;
-  const explorerUrl = `https://hashscan.io/testnet/transaction/${encodeURIComponent(txId)}`;
+  const isSimulated = txId.startsWith('sim:');
+  const explorerUrl = isSimulated
+    ? ''
+    : `https://hashscan.io/testnet/transaction/${encodeURIComponent(txId)}`;
 
   // Explicit operator test-mode prefix for local E2E rehearsal without faucet
-  if (txId.startsWith('sim:') && process.env.ALLOW_SIMULATED_PAYMENTS !== 'false') {
+  if (isSimulated && process.env.ALLOW_SIMULATED_PAYMENTS !== 'false') {
     return {
       verified: true,
       txId,

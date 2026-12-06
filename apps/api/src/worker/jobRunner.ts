@@ -334,12 +334,15 @@ export async function executeJobPipeline(jobId: string, paymentTxId: string): Pr
     store.addDecision(decision);
 
     const hcs = await evidenceStore.anchorHcs(jobId, reportHash);
-    const explorerLinks = [
-      {
-        label: 'Hedera HashScan (Payment)',
-        url: `https://hashscan.io/testnet/transaction/${encodeURIComponent(paymentTxId)}`
-      }
-    ];
+    const isSimulatedPayment = paymentTxId.startsWith('sim:');
+    const explorerLinks: Array<{ label: string; url: string }> = isSimulatedPayment
+      ? []
+      : [
+          {
+            label: 'Hedera HashScan (Payment)',
+            url: `https://hashscan.io/testnet/transaction/${encodeURIComponent(paymentTxId)}`
+          }
+        ];
     if (hcs.anchored && hcs.explorerUrl) {
       explorerLinks.push({
         label: `Hedera HCS Anchor (Seq #${hcs.sequenceNumber ?? '—'})`,

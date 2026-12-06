@@ -72,6 +72,8 @@ describe('HiAgent API & Governance invariants', () => {
       })
     );
     expect(pay1.status).toBe(200);
+    const pay1Json = (await pay1.json()) as { verification: { explorerUrl: string } };
+    expect(pay1Json.verification.explorerUrl).toBe('');
 
     // Second job attempting to reuse the same txId must be rejected with 409 Conflict
     const createRes2 = await app.handle(
