@@ -46,7 +46,8 @@ function requireOperator(request: Request): { ok: true } | { ok: false; error: s
 export const app = new Elysia()
   .use(
     cors({
-      origin: process.env.CORS_ORIGIN || '*'
+      origin: true,
+      allowedHeaders: ['Content-Type', 'X-Operator-Token', 'Authorization']
     })
   )
   .get('/health', () => ({

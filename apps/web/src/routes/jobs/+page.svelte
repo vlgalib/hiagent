@@ -91,7 +91,7 @@
       const res = await api.createJob({
         title: newTitle,
         requester: 'operator.hiagent.eth',
-        targetEns: 'research.hiagent.eth',
+        targetEns: 'hiagent-demo.eth',
         offeredPriceHbar,
         simulatedDataCostHbar
       });
