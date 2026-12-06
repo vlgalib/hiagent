@@ -380,18 +380,18 @@
               Execution Trace
             </h3>
             {#each events as evt}
-              <div class="flex items-start justify-between gap-3 rounded-lg border border-[#1e282b] bg-[#0e1315] p-3 text-xs">
-                <div>
-                  <div class="flex items-center gap-2">
+              <div class="flex flex-col gap-2 rounded-lg border border-[#1e282b] bg-[#0e1315] p-3 text-xs sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="font-semibold capitalize text-white">{evt.stage}</span>
-                    <span class="font-mono text-[11px] text-[#2dd4bf]">{evt.actor}</span>
+                    <span class="min-w-0 break-all font-mono text-[11px] text-[#2dd4bf]">{evt.actor}</span>
                   </div>
-                  <p class="mt-1 text-[#b7c4c9]">{evt.message}</p>
+                  <p class="mt-1 [overflow-wrap:anywhere] text-[#b7c4c9]">{evt.message}</p>
                 </div>
-                <div class="text-right shrink-0">
+                <div class="flex shrink-0 items-center gap-2 sm:block sm:text-right">
                   <StatusBadge status={evt.status} size="sm" />
                   {#if evt.durationMs != null}
-                    <div class="mt-1 font-mono text-[11px] text-[#6d7c82]">
+                    <div class="font-mono text-[11px] text-[#6d7c82] sm:mt-1">
                       {(evt.durationMs / 1000).toFixed(1)}s
                     </div>
                   {/if}
