@@ -83,7 +83,6 @@ async function synthesizeRiskSummary(aave: AaveSnapshot): Promise<string> {
         signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
           model,
-          temperature: 0.2,
           messages: [
             {
               role: 'system',
