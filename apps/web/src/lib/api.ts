@@ -34,6 +34,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getOperatorToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    signal: init?.signal ?? (init?.method && init.method !== 'GET' ? undefined : AbortSignal.timeout(10000)),
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { 'X-Operator-Token': token } : {}),

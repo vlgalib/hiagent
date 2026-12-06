@@ -10,12 +10,15 @@
   let resolving = $state(false);
   let resolutionNote = $state<string | null>(null);
   let loading = $state(true);
+  let loadError = $state<string | null>(null);
 
   onMount(async () => {
     try {
       const res = await api.getAgents();
       agents = res.agents;
       selected = agents[0] ?? null;
+    } catch (error) {
+      loadError = error instanceof Error ? error.message : 'Failed to load agents';
     } finally {
       loading = false;
     }
@@ -66,6 +69,9 @@
     description="ENSv2-identified autonomous agents, capabilities, budgets, and live Sepolia resolution"
   />
 
+  {#if loadError}
+    <p role="alert" class="rounded-lg border border-red-500/40 p-3 text-sm text-red-300">{loadError}</p>
+  {/if}
   {#if loading}
     <div class="grid gap-4 sm:grid-cols-3">
       {#each [1, 2, 3] as _}

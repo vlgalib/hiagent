@@ -19,6 +19,8 @@
   let search = $state('');
   let statusFilter = $state('all');
   let loading = $state(true);
+  let loadError = $state<string | null>(null);
+  let detailRequest = 0;
 
   // Operator New Job flow (with Smart Quote & Survival Mode)
   let showCreate = $state(false);
@@ -63,15 +65,23 @@
   );
 
   async function selectJob(job: Job) {
+    const request = ++detailRequest;
     selectedJob = job;
-    const detail = await api.getJob(job.id);
-    events = detail.events;
+    events = [];
+    receipt = null;
+    loadError = null;
+    const receiptPromise = job.status === 'completed'
+      ? api.getReceipt(job.id).then((result) => {
+        if (request === detailRequest) receipt = result.receipt;
+      }).catch(() => undefined)
+      : Promise.resolve();
     try {
-      const rec = await api.getReceipt(job.id);
-      receipt = rec.receipt;
-    } catch {
-      receipt = null;
+      const detail = await api.getJob(job.id);
+      if (request === detailRequest) events = detail.events;
+    } catch (error) {
+      if (request === detailRequest) loadError = error instanceof Error ? error.message : 'Failed to load job';
     }
+    await receiptPromise;
   }
 
   async function createNewJob() {
@@ -132,7 +142,9 @@
     try {
       const res = await api.getJobs();
       jobs = res.jobs;
-      if (jobs[0]) await selectJob(jobs[0]);
+      if (jobs[0]) void selectJob(jobs[0]);
+    } catch (error) {
+      loadError = error instanceof Error ? error.message : 'Failed to load jobs';
     } finally {
       loading = false;
     }
@@ -280,6 +292,9 @@
     />
   </div>
 
+  {#if loadError}
+    <p role="alert" class="rounded-lg border border-red-500/40 p-3 text-sm text-red-300">{loadError}</p>
+  {/if}
   {#if loading}
     <div class="hi-card h-64 animate-pulse"></div>
   {:else}

@@ -26,6 +26,7 @@
   let revenueUnits = $state('0');
   let costUnits = $state('0');
   let activeTab = $state<'agents' | 'settlements'>('agents');
+  let selectedStage = $state<string | null>(null);
   let selectedEvidence = $state<EvidencePayload | null>(null);
 
   // Replay Mode state (strictly read-only recorded run)
@@ -55,8 +56,18 @@
   });
 
   function selectMapNode(node: MapNode) {
-    const evt = visibleEvents.findLast((e) => e.stage === node.stageKey) ?? visibleEvents[0];
-    if (evt) inspectEvent(evt);
+    selectedStage = node.stageKey;
+    const evt = visibleEvents.findLast((e) => e.stage === node.stageKey);
+    if (evt) {
+      inspectEvent(evt);
+    } else {
+      selectedEvidence = {
+        title: node.label,
+        subtitle: 'No event recorded for this step',
+        status: 'pending',
+        fields: []
+      };
+    }
   }
 
   const activeJob = $derived(jobs[0] ?? null);
@@ -75,11 +86,8 @@
     { key: 'settle', label: '6. Settle' }
   ] as const;
 
-  function stageEvent(stageKey: string): JobEvent | undefined {
-    return events.findLast((e) => e.stage === stageKey);
-  }
-
   function inspectEvent(evt: JobEvent) {
+    selectedStage = evt.stage;
     selectedEvidence = {
       title: `Step · ${evt.stage.toUpperCase()} · ${evt.jobId}`,
       subtitle: 'Execution Step',
@@ -94,48 +102,75 @@
     };
   }
 
+  const chartDays = $derived.by(() => {
+    const totals = new Map<string, { revenue: bigint; cost: bigint }>();
+    for (const entry of ledger) {
+      if (entry.network !== 'hedera-testnet' || entry.asset !== 'HBAR' || entry.status !== 'confirmed') continue;
+      const day = new Date(entry.createdAt).toISOString().slice(0, 10);
+      const total = totals.get(day) ?? { revenue: 0n, cost: 0n };
+      if (entry.direction === 'in') total.revenue += BigInt(entry.amountUnits);
+      else if (entry.direction === 'out') total.cost += BigInt(entry.amountUnits);
+      totals.set(day, total);
+    }
+    const lastDay = [...totals.keys()].sort().at(-1);
+    if (!lastDay) return [];
+    return Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(lastDay);
+      day.setUTCDate(day.getUTCDate() - 6 + index);
+      const key = day.toISOString().slice(0, 10);
+      return { key, label: day.getUTCDate(), ...(totals.get(key) ?? { revenue: 0n, cost: 0n }) };
+    });
+  });
+  const chartMax = $derived(chartDays.reduce((max, day) =>
+    [day.revenue, day.cost].reduce((peak, value) => (value > peak ? value : peak), max), 1n));
+  let displayedDay = $state<string | null>(null);
+  const chartDay = $derived(chartDays.find((day) => day.key === displayedDay) ?? chartDays.at(-1));
+
   onMount(() => {
+    let disposed = false;
     let unsub: (() => void) | undefined;
 
-    (async () => {
-      try {
-        const [jobsRes, agentsRes, treasuryRes, survivalRes] = await Promise.all([
-          api.getJobs(),
-          api.getAgents(),
-          api.getTreasury(),
-          api.getSurvival()
-        ]);
-        jobs = jobsRes.jobs;
-        agents = agentsRes.agents;
-        ledger = treasuryRes.ledger;
-        survival = survivalRes.survival;
-        availableHbarUnits = treasuryRes.hedera.availableUnits;
-        revenueUnits = treasuryRes.hedera.revenueUnits;
-        costUnits = treasuryRes.hedera.costUnits;
+    function reportError(err: unknown) {
+      if (!disposed) error = err instanceof Error ? err.message : 'Failed to load overview';
+    }
 
-        if (jobs[0]) {
-          const detail = await api.getJob(jobs[0].id);
-          events = detail.events;
-          const lastEvt = events[events.length - 1];
-          if (lastEvt) inspectEvent(lastEvt);
-          unsub = subscribeJobEvents(
-            jobs[0].id,
-            (evt) => {
-              if (!events.some((e) => e.id === evt.id)) {
-                events = [...events, evt];
-              }
-            },
-            lastEvt?.cursor ?? 0
-          );
-        }
-      } catch (err) {
-        error = err instanceof Error ? err.message : 'Failed to load overview';
-      } finally {
-        loading = false;
-      }
-    })();
+    void api.getAgents().then((result) => {
+      if (!disposed) agents = result.agents;
+    }).catch(reportError);
+    void api.getTreasury().then((result) => {
+      if (disposed) return;
+      ledger = result.ledger;
+      availableHbarUnits = result.hedera.availableUnits;
+      revenueUnits = result.hedera.revenueUnits;
+      costUnits = result.hedera.costUnits;
+    }).catch(reportError);
+    void api.getSurvival().then((result) => {
+      if (!disposed) survival = result.survival;
+    }).catch(reportError);
+    void api.getJobs().then(async (result) => {
+      if (disposed) return;
+      jobs = result.jobs;
+      loading = false;
+      const job = jobs[0];
+      if (!job) return;
+      const detail = await api.getJob(job.id);
+      if (disposed) return;
+      events = detail.events;
+      const lastEvt = events.at(-1);
+      if (lastEvt && !selectedStage) inspectEvent(lastEvt);
+      if (detail.job.status === 'completed' || detail.job.status === 'failed') return;
+      unsub = subscribeJobEvents(job.id, (evt) => {
+        if (!events.some((existing) => existing.id === evt.id)) events = [...events, evt];
+        if (evt.stage === 'settle' && evt.status !== 'running') unsub?.();
+      }, lastEvt?.cursor ?? 0);
+    }).catch(reportError).finally(() => {
+      if (!disposed) loading = false;
+    });
 
-    return () => unsub?.();
+    return () => {
+      disposed = true;
+      unsub?.();
+    };
   });
 </script>
 
@@ -158,7 +193,8 @@
     <div class="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
       {error}
     </div>
-  {:else if loading}
+  {/if}
+  {#if loading}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {#each [1, 2, 3, 4] as _}
         <div class="hi-card h-24 animate-pulse bg-[#141a1c]"></div>
@@ -195,7 +231,7 @@
       <div class="min-w-0 space-y-6">
         <!-- Revenue & Cost Bar Chart (matches mockup 4) -->
         <section class="hi-card p-5 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-semibold text-white">Revenue & Cost (HBAR)</h2>
             <div class="flex items-center gap-4 text-[11px] text-[#8b9aa0]">
               <span class="inline-flex items-center gap-1.5">
@@ -206,31 +242,33 @@
               </span>
             </div>
           </div>
-          <div class="grid grid-cols-7 items-end gap-3 h-32 pt-2">
-            {#each [
-              { day: 'Nov 27', rev: 25, cost: 8 },
-              { day: 'Nov 28', rev: 34, cost: 12 },
-              { day: 'Nov 29', rev: 50, cost: 16 },
-              { day: 'Nov 30', rev: 44, cost: 14 },
-              { day: 'Dec 1', rev: 66, cost: 18 },
-              { day: 'Dec 2', rev: 82, cost: 22 },
-              { day: 'Dec 3', rev: 100, cost: 27 }
-            ] as bar}
-              <div class="flex flex-col items-center gap-1.5 h-full justify-end">
-                <div class="flex items-end gap-1 h-24 w-full justify-center">
-                  <div
-                    class="w-3 rounded-t bg-[#14b8a6]/90"
-                    style="height: {bar.rev}%"
-                  ></div>
-                  <div
-                    class="w-3 rounded-t bg-[#5eead4]/80"
-                    style="height: {bar.cost}%"
-                  ></div>
-                </div>
-                <span class="text-[10px] text-[#6d7c82]">{bar.day}</span>
-              </div>
-            {/each}
-          </div>
+          {#if chartDay}
+            <p class="text-xs text-[#b7c4c9]" aria-live="polite">
+              {chartDay.key} UTC · {formatTinybarToHbar(chartDay.revenue.toString())} revenue ·
+              {formatTinybarToHbar(chartDay.cost.toString())} cost
+            </p>
+            <div class="grid h-32 grid-cols-7 gap-1 pt-2 sm:gap-3">
+              {#each chartDays as day (day.key)}
+                <button
+                  type="button"
+                  class="hi-focus flex min-w-0 flex-col items-center justify-end gap-1 rounded-md"
+                  class:chart-selected={chartDay.key === day.key}
+                  aria-pressed={chartDay.key === day.key}
+                  aria-label={day.key + ': ' + formatTinybarToHbar(day.revenue.toString()) + ' HBAR revenue, ' + formatTinybarToHbar(day.cost.toString()) + ' HBAR cost'}
+                  onclick={() => displayedDay = day.key}
+                >
+                  <span class="flex h-24 w-full min-w-0 items-end justify-center gap-0.5 sm:gap-1">
+                    <span class="chart-bar w-1/3 max-w-3 rounded-t bg-[#14b8a6]" style:height={Number(day.revenue * 10000n / chartMax) / 100 + '%'}></span>
+                    <span class="chart-bar w-1/3 max-w-3 rounded-t bg-[#5eead4]" style:height={Number(day.cost * 10000n / chartMax) / 100 + '%'}></span>
+                  </span>
+                  <span class="text-[10px] text-[#8b9aa0]">{day.label}</span>
+                </button>
+              {/each}
+            </div>
+            <p class="text-[11px] text-[#8b9aa0]">Recorded Hedera testnet ledger · 7 days ending on the last recorded date.</p>
+          {:else}
+            <p class="text-xs text-[#8b9aa0]">No confirmed HBAR ledger entries available.</p>
+          {/if}
         </section>
 
         <section class="hi-card p-5 space-y-4">
@@ -293,7 +331,7 @@
             </div>
           </div>
 
-          <LiveEconomyMap activeStage={currentStage} onSelectNode={selectMapNode} />
+          <LiveEconomyMap activeStage={currentStage} {selectedStage} onSelectNode={selectMapNode} />
 
           {#if survival}
             <div class="grid gap-2 sm:grid-cols-4 rounded-lg border border-[#1e282b] bg-[#0e1315] p-3 text-xs">
@@ -321,6 +359,8 @@
               {@const evt = visibleEvents.findLast((e) => e.stage === s.key)}
               <button
                 type="button"
+                aria-pressed={selectedStage === s.key}
+                disabled={!evt}
                 onclick={() => evt && inspectEvent(evt)}
                 class="hi-focus flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition {evt?.status === 'completed'
                   ? 'border-[#2dd4bf]/35 bg-[#121d1c]'
@@ -426,3 +466,10 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .chart-selected { background: #182527; }
+  .chart-bar { transform-origin: bottom; animation: chart-grow 420ms ease-out both; }
+  @keyframes chart-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @media (prefers-reduced-motion: reduce) { .chart-bar { animation: none; } }
+</style>

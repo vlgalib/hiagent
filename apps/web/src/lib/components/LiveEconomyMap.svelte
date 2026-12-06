@@ -11,9 +11,11 @@
 
   let {
     activeStage = 'settle',
+    selectedStage = null,
     onSelectNode
   }: {
     activeStage?: string;
+    selectedStage?: string | null;
     onSelectNode?: (node: MapNode) => void;
   } = $props();
 
@@ -52,11 +54,24 @@
     </div>
   </div>
 
-  <div class="overflow-x-auto">
+  <div class="grid grid-cols-2 gap-2 sm:hidden" aria-label="Live economy steps">
+    {#each nodes as node (node.id)}
+      <button
+        type="button"
+        class="hi-focus min-h-11 min-w-0 rounded-lg border border-[#1e282b] bg-[#111618] p-2 text-left text-xs text-white"
+        class:selected={selectedStage === node.stageKey}
+        aria-pressed={selectedStage === node.stageKey}
+        onclick={() => onSelectNode?.(node)}
+      >
+        {node.label}
+      </button>
+    {/each}
+  </div>
+  <div class="hidden overflow-x-auto sm:block">
     <svg
       viewBox="0 0 655 225"
       class="w-full min-w-[540px] rounded-xl border border-[#1e282b] bg-[#0b0f10] p-2"
-      role="img"
+      role="group"
       aria-label="HiAgent Live Economy Map"
     >
       {#each edges as e}
@@ -74,12 +89,19 @@
 
       {#each nodes as n}
         {@const isActive = activeStage === n.stageKey}
+        {@const isSelected = selectedStage === n.stageKey}
         <g
-          class="cursor-pointer"
+          class="map-node cursor-pointer"
           role="button"
           tabindex="0"
+          aria-label={n.label}
+          aria-pressed={isSelected}
           onclick={() => onSelectNode?.(n)}
-          onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && onSelectNode?.(n)}
+          onkeydown={(ev) => {
+            if (ev.key !== 'Enter' && ev.key !== ' ') return;
+            ev.preventDefault();
+            onSelectNode?.(n);
+          }}
         >
           <rect
             x={n.x}
@@ -87,9 +109,9 @@
             width="165"
             height="64"
             rx="10"
-            fill={isActive ? '#122926' : '#111618'}
-            stroke={isActive ? '#2dd4bf' : '#1e282b'}
-            stroke-width={isActive ? '2' : '1'}
+            fill={isActive || isSelected ? '#122926' : '#111618'}
+            stroke={isSelected ? '#2dd4bf' : isActive ? '#478f88' : '#1e282b'}
+            stroke-width={isSelected ? '2' : '1'}
           />
           <text x={n.x + 12} y={n.y + 26} fill="#ffffff" font-size="12" font-weight="600">
             {n.label}
@@ -102,3 +124,10 @@
     </svg>
   </div>
 </div>
+
+<style>
+  .selected { border-color: #2dd4bf; background: #122926; }
+  .map-node:focus-visible rect { stroke: #ffffff; stroke-width: 2; }
+  .map-node rect { transition: fill 150ms ease, stroke 150ms ease; }
+  @media (prefers-reduced-motion: reduce) { .map-node rect { transition: none; } }
+</style>
