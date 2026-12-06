@@ -7,6 +7,7 @@ import {
   type Job,
   type Quote
 } from '@hiagent/shared';
+import { handleMcpRequest, type McpJsonRpcRequest } from './mcp';
 import {
   agentRegistry,
   evaluateSmartQuote,
@@ -51,8 +52,14 @@ export const app = new Elysia()
   .get('/health', () => ({
     status: 'ok',
     service: 'hiagent-api',
+    mcp: true,
     timestamp: new Date().toISOString()
   }))
+  .post('/mcp', async ({ body }) => {
+    const req = body as McpJsonRpcRequest;
+    const res = await handleMcpRequest(req);
+    return res ?? { ok: true };
+  })
   .get('/agents', () => ({
     agents: agentRegistry.list()
   }))

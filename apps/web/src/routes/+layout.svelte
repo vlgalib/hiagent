@@ -10,6 +10,7 @@
     Landmark,
     Lock,
     Menu,
+    Plug,
     ShieldCheck,
     X
   } from 'lucide-svelte';
@@ -43,7 +44,8 @@
     { href: '/agents', label: 'Agents', icon: Bot },
     { href: '/jobs', label: 'Jobs', icon: Briefcase },
     { href: '/treasury', label: 'Treasury', icon: Landmark },
-    { href: '/governance', label: 'Governance', icon: ShieldCheck }
+    { href: '/governance', label: 'Governance', icon: ShieldCheck },
+    { href: '/connect', label: 'API & MCP', icon: Plug }
   ];
 
   const isLanding = $derived(page.url.pathname === '/');
