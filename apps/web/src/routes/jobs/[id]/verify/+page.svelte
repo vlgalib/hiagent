@@ -34,6 +34,33 @@
   let computedHash = $state<string | null>(null);
   let hashMatch = $state<boolean | null>(null);
 
+  const isSimulatedPayment = $derived(Boolean(receipt?.paymentTxId?.startsWith('sim:')));
+  const verificationModeLabel = $derived(
+    receipt?.isSample
+      ? 'SAMPLE RECORD'
+      : isSimulatedPayment
+        ? 'SIMULATED'
+        : 'LIVE VERIFIED'
+  );
+  const filteredExplorerLinks = $derived(
+    (receipt?.explorerLinks ?? []).filter(
+      (l) => !l.url.includes('sim%3A') && !l.url.includes('sim:')
+    )
+  );
+  const hcsAnchorLink = $derived(
+    filteredExplorerLinks.find((l) => l.url.includes('/topic/')) ?? null
+  );
+  const paymentStatusLabel = $derived(
+    receipt?.isSample
+      ? 'SAMPLE RECORD (seed)'
+      : isSimulatedPayment
+        ? 'SIMULATED (local rehearsal, no on-chain HBAR transfer)'
+        : 'CONFIRMED ON HEDERA'
+  );
+  const hcsStatusLabel = $derived(
+    hcsAnchorLink ? hcsAnchorLink.label : 'Not anchored on Hedera HCS'
+  );
+
   async function verifyArtifactIntegrity() {
     if (!reportMeta) return;
     const encoded = new TextEncoder().encode(reportMeta.markdown);
@@ -96,7 +123,7 @@
       />
       <StatsCard
         label="Verification Mode"
-        value={receipt.isSample ? 'SAMPLE RECORD' : 'LIVE VERIFIED'}
+        value={verificationModeLabel}
         accent="violet"
       />
     </div>
@@ -123,8 +150,18 @@
             <dd class="text-white">{receipt.network} · {receipt.asset}</dd>
           </div>
           <div class="flex justify-between gap-3 border-b border-[#192124] pb-2">
+            <dt class="text-[#8b9aa0]">Payment Status</dt>
+            <dd class="font-mono {isSimulatedPayment ? 'text-amber-300' : receipt.isSample ? 'text-[#8b9aa0]' : 'text-[#2dd4bf]'} text-right">
+              {paymentStatusLabel}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-3 border-b border-[#192124] pb-2">
+            <dt class="text-[#8b9aa0]">Hedera HCS Record</dt>
+            <dd class="font-mono text-white text-right">{hcsStatusLabel}</dd>
+          </div>
+          <div class="flex justify-between gap-3 border-b border-[#192124] pb-2">
             <dt class="text-[#8b9aa0]">Payment Tx ID</dt>
-            <dd class="font-mono text-[#2dd4bf] break-all text-right">
+            <dd class="font-mono {isSimulatedPayment ? 'text-amber-300' : 'text-[#2dd4bf]'} break-all text-right">
               {receipt.paymentTxId ?? '—'}
             </dd>
           </div>
@@ -139,7 +176,10 @@
             <div class="rounded-lg border border-[#2dd4bf]/30 bg-[#2dd4bf]/10 p-2.5">
               <strong class="text-[#2dd4bf]">On-Chain Verified:</strong>
               <span class="ml-1 text-[#c7d3d7]">
-                {trustBoundaries.onChainVerified.join(', ') || 'Sample record (not on-chain)'}
+                {trustBoundaries.onChainVerified.join(', ') ||
+                  (isSimulatedPayment
+                    ? 'Simulated payment (off-chain rehearsal)'
+                    : 'Sample record (not on-chain)')}
               </span>
             </div>
             <div class="rounded-lg border border-[#1e282b] bg-[#0e1315] p-2.5">
@@ -150,7 +190,7 @@
         {/if}
 
         <div class="flex flex-wrap gap-2">
-          {#each receipt.explorerLinks as link}
+          {#each filteredExplorerLinks as link}
             <a
               href={link.url}
               target="_blank"

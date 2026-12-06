@@ -46,7 +46,7 @@ function requireOperator(request: Request): { ok: true } | { ok: false; error: s
 export const app = new Elysia()
   .use(
     cors({
-      origin: true,
+      origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
       allowedHeaders: ['Content-Type', 'X-Operator-Token', 'Authorization']
     })
   )
@@ -56,7 +56,12 @@ export const app = new Elysia()
     mcp: true,
     timestamp: new Date().toISOString()
   }))
-  .post('/mcp', async ({ body }) => {
+  .post('/mcp', async ({ body, request, set }) => {
+    const token = process.env.OPERATOR_TOKEN;
+    if (!token || request.headers.get('authorization') !== 'Bearer ' + token) {
+      set.status = 401;
+      return { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Operator token required' } };
+    }
     const req = body as McpJsonRpcRequest;
     const res = await handleMcpRequest(req);
     return res ?? { ok: true };
@@ -313,7 +318,7 @@ export const app = new Elysia()
       txId,
       status: 'confirmed',
       description: `Payment: ${job.title} (${job.id})`,
-      explorerUrl: verification.explorerUrl,
+      explorerUrl: verification.explorerUrl || null,
       isSample: txId.startsWith('sim:'),
       createdAt: new Date().toISOString()
     });
@@ -388,7 +393,16 @@ export const app = new Elysia()
       set.status = 404;
       return { error: `Receipt for job ${params.id} not yet issued` };
     }
-    return { receipt };
+    const isSimulated = Boolean(receipt.paymentTxId?.startsWith('sim:'));
+    const sanitizedLinks = isSimulated
+      ? receipt.explorerLinks.filter((l) => !l.url.includes('sim%3A') && !l.url.includes('sim:'))
+      : receipt.explorerLinks;
+    return {
+      receipt: {
+        ...receipt,
+        explorerLinks: sanitizedLinks
+      }
+    };
   })
   .get('/jobs/:id/verify', ({ params, set }) => {
     const job = store.getJob(params.id);
@@ -397,6 +411,12 @@ export const app = new Elysia()
       set.status = 404;
       return { error: `Verified receipt for job ${params.id} not found` };
     }
+    const isSimulated = Boolean(receipt.paymentTxId?.startsWith('sim:'));
+    const sanitizedLinks = isSimulated
+      ? receipt.explorerLinks.filter((l) => !l.url.includes('sim%3A') && !l.url.includes('sim:'))
+      : receipt.explorerLinks;
+    const hasHcsAnchor = sanitizedLinks.some((l) => l.url.includes('/topic/'));
+    const hasRealPayment = Boolean(receipt.paymentTxId) && !receipt.isSample && !isSimulated;
     const report = job.reportId ? store.getReport(job.reportId) ?? null : null;
     const quote = store.getQuote(job.quoteId) ?? null;
     return {
@@ -411,7 +431,10 @@ export const app = new Elysia()
         updatedAt: job.updatedAt
       },
       quote,
-      receipt,
+      receipt: {
+        ...receipt,
+        explorerLinks: sanitizedLinks
+      },
       reportMeta: report
         ? {
             id: report.id,
@@ -423,7 +446,10 @@ export const app = new Elysia()
           }
         : null,
       trustBoundaries: {
-        onChainVerified: receipt.paymentTxId ? ['paymentTxId', 'network', 'revenueUnits'] : [],
+        onChainVerified: [
+          ...(hasRealPayment ? ['paymentTxId', 'network', 'revenueUnits'] : []),
+          ...(hasHcsAnchor ? ['hcsReportHashAnchor'] : [])
+        ],
         serviceAttested: ['reportHash', 'costBreakdown', 'sources'],
         estimatedOnly: quote?.breakdown ? ['estimatedCostUnits', 'expectedMarginPct'] : []
       }

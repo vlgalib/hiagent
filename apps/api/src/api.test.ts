@@ -72,6 +72,8 @@ describe('HiAgent API & Governance invariants', () => {
       })
     );
     expect(pay1.status).toBe(200);
+    const pay1Json = (await pay1.json()) as { verification: { explorerUrl: string } };
+    expect(pay1Json.verification.explorerUrl).toBe('');
 
     // Second job attempting to reuse the same txId must be rejected with 409 Conflict
     const createRes2 = await app.handle(
@@ -155,31 +157,45 @@ describe('HiAgent API & Governance invariants', () => {
   });
 
   test('MCP endpoint handles initialize, tools/list, and tools/call hiagent_discover', async () => {
-    const listRes = await app.handle(
-      new Request('http://localhost/mcp', {
+    const previousToken = process.env.OPERATOR_TOKEN;
+    process.env.OPERATOR_TOKEN = 'fixture-operator-token';
+    try {
+      const guest = await app.handle(new Request('http://localhost/mcp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
-      })
-    );
-    expect(listRes.status).toBe(200);
-    const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools.length).toBe(6);
+        body: JSON.stringify({ jsonrpc: '2.0', id: 0, method: 'tools/list' })
+      }));
+      expect(guest.status).toBe(401);
 
-    const callRes = await app.handle(
-      new Request('http://localhost/mcp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 2,
-          method: 'tools/call',
-          params: { name: 'hiagent_discover', arguments: {} }
+      const listRes = await app.handle(
+        new Request('http://localhost/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fixture-operator-token' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
         })
-      })
-    );
-    expect(callRes.status).toBe(200);
-    const callJson = (await callRes.json()) as { result: { content: Array<{ text: string }> } };
-    expect(callJson.result.content[0]?.text).toContain('hiagent-agent-api/v1');
+      );
+      expect(listRes.status).toBe(200);
+      const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
+      expect(listJson.result.tools.length).toBe(6);
+
+      const callRes = await app.handle(
+        new Request('http://localhost/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fixture-operator-token' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'tools/call',
+            params: { name: 'hiagent_discover', arguments: {} }
+          })
+        })
+      );
+      expect(callRes.status).toBe(200);
+      const callJson = (await callRes.json()) as { result: { content: Array<{ text: string }> } };
+      expect(callJson.result.content[0]?.text).toContain('hiagent-agent-api/v1');
+    } finally {
+      if (previousToken === undefined) delete process.env.OPERATOR_TOKEN;
+      else process.env.OPERATOR_TOKEN = previousToken;
+    }
   });
 });

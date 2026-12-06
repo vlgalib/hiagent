@@ -131,7 +131,9 @@
             </div>
             <div class="flex justify-between border-b border-[#192124] pb-2">
               <dt class="text-[#8b9aa0]">Payment Tx</dt>
-              <dd class="font-mono text-[#2dd4bf]">{receipt.paymentTxId ?? '—'}</dd>
+              <dd class="font-mono {receipt.paymentTxId?.startsWith('sim:') ? 'text-amber-300' : 'text-[#2dd4bf]'}">
+                {receipt.paymentTxId ?? '—'}{receipt.paymentTxId?.startsWith('sim:') ? ' (SIMULATED)' : ''}
+              </dd>
             </div>
             <div class="flex justify-between border-b border-[#192124] pb-2">
               <dt class="text-[#8b9aa0]">Report Hash</dt>
@@ -150,7 +152,7 @@
             {/each}
           </div>
 
-          {#each receipt.explorerLinks as link}
+          {#each receipt.explorerLinks.filter((l) => !l.url.includes('sim%3A') && !l.url.includes('sim:')) as link}
             <a
               href={link.url}
               target="_blank"
