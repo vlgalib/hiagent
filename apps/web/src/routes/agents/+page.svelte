@@ -85,7 +85,7 @@
     </div>
     <div class="grid gap-6 xl:grid-cols-[1fr_360px]">
       <!-- Registry Table -->
-      <section class="hi-card p-5 space-y-4">
+      <section class="hi-card min-w-0 p-5 space-y-4">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-sm font-semibold text-white">Agent Registry</h2>

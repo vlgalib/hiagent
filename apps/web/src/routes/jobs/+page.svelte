@@ -285,7 +285,7 @@
   {:else}
     <div class="grid gap-6 xl:grid-cols-[280px_1fr_320px]">
       <!-- Left: Jobs Queue -->
-      <section class="hi-card p-4 space-y-3">
+      <section class="hi-card min-w-0 p-4 space-y-3">
         <div class="relative">
           <Search class="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8b9aa0]" />
           <input
@@ -327,7 +327,7 @@
 
       <!-- Center: Execution Trace -->
       {#if selectedJob}
-        <section class="hi-card p-5 space-y-4">
+        <section class="hi-card min-w-0 p-5 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-2 border-b border-[#1e282b] pb-3">
             <div>
               <div class="flex items-center gap-2">

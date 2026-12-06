@@ -192,7 +192,7 @@
 
     <!-- Live Economy Flow + Evidence Inspector -->
     <div class="grid gap-6 xl:grid-cols-[1fr_340px]">
-      <div class="space-y-6">
+      <div class="min-w-0 space-y-6">
         <!-- Revenue & Cost Bar Chart (matches mockup 4) -->
         <section class="hi-card p-5 space-y-3">
           <div class="flex items-center justify-between">

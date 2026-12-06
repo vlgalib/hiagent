@@ -67,13 +67,33 @@ async function fetchAaveV3Snapshot(): Promise<AaveSnapshot> {
   return { tvlUsd, ethSupplyApyPct, usdcBorrowApyPct, utilizationPct, snapshotAt, live };
 }
 
-async function synthesizeRiskSummary(aave: AaveSnapshot): Promise<string> {
+async function synthesizeRiskSummary(jobId: string, aave: AaveSnapshot): Promise<string> {
   const fallback = `Automated risk assessment generated at ${aave.snapshotAt}. Aave V3 TVL measured at ${aave.tvlUsd} with Ethereum WETH supply APY at ${aave.ethSupplyApyPct} and USDC borrow APY at ${aave.usdcBorrowApyPct}; collateral buffers remain within healthy bounds.`;
+
+  const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
+  let requestId: string | null = null;
+  let httpStatus: number | null = null;
+
+  const logResult = (
+    provider: 'openai' | 'gemini' | 'template',
+    resultModel: string,
+    resultRequestId: string | null,
+    status: number | null
+  ) => {
+    console.info(JSON.stringify({
+      event: 'hiagent.model.result',
+      jobId,
+      provider,
+      model: resultModel,
+      requestId: resultRequestId,
+      httpStatus: status,
+      fallback: provider !== 'openai'
+    }));
+  };
 
   const openaiKey = process.env.OPENAI_API_KEY;
   if (openaiKey) {
     try {
-      const model = process.env.OPENAI_MODEL || 'gpt-6-luna';
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -96,12 +116,18 @@ async function synthesizeRiskSummary(aave: AaveSnapshot): Promise<string> {
           ]
         })
       });
+      requestId = res.headers.get('x-request-id');
+      httpStatus = res.status;
       if (res.ok) {
         const data = (await res.json()) as {
+          model?: string;
           choices?: Array<{ message?: { content?: string } }>;
         };
         const text = data.choices?.[0]?.message?.content?.trim();
-        if (text) return text;
+        if (text) {
+          logResult('openai', data.model || model, requestId, httpStatus);
+          return text;
+        }
       }
     } catch {
       // fall through
@@ -135,13 +161,17 @@ async function synthesizeRiskSummary(aave: AaveSnapshot): Promise<string> {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         };
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (text) return text;
+        if (text) {
+          logResult('gemini', 'gemini-2.0-flash', res.headers.get('x-request-id'), res.status);
+          return text;
+        }
       }
     } catch {
       // fall through to deterministic summary
     }
   }
 
+  logResult('template', model, requestId, httpStatus);
   return fallback;
 }
 
@@ -193,7 +223,7 @@ export async function executeJobPipeline(jobId: string, paymentTxId: string): Pr
       metadata: {}
     });
 
-    const summary = await synthesizeRiskSummary(aave);
+    const summary = await synthesizeRiskSummary(jobId, aave);
     const reportId = `rep_${jobId}_${Date.now()}`;
     const limitations = aave.live
       ? ['Testnet payment & settlement; Aave V3 TVL and Ethereum pool yields fetched live from DeFiLlama.']

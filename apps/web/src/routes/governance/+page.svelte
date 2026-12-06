@@ -14,6 +14,7 @@
   let testTarget = $state('0x9f3d...e7b1');
   let testAmountHbar = $state('24.00');
   let runningTest = $state(false);
+  let evalError = $state<string | null>(null);
 
   const selectedEvidence = $derived<EvidencePayload | null>(
     selected
@@ -39,6 +40,7 @@
 
   async function runPreflightTest() {
     runningTest = true;
+    evalError = null;
     try {
       const res = await api.evaluatePolicy({
         jobId: 'HA-1042',
@@ -49,6 +51,8 @@
       });
       decisions = [res.decision, ...decisions];
       selected = res.decision;
+    } catch (e) {
+      evalError = e instanceof Error ? e.message : 'Policy evaluation failed';
     } finally {
       runningTest = false;
     }
@@ -130,6 +134,11 @@
               Preset: Blocked Action (Attack)
             </button>
           </div>
+          {#if evalError}
+            <div class="rounded border border-red-500/40 bg-red-500/10 p-2 text-xs text-red-300">
+              {evalError}
+            </div>
+          {/if}
           <div class="grid gap-3 sm:grid-cols-[1fr_140px_auto] items-end text-xs">
             <label class="min-w-0 space-y-1">
               <span class="text-[#8b9aa0]">Target</span>

@@ -12,7 +12,7 @@ import type {
 } from '@hiagent/shared';
 
 export const API_BASE =
-  (import.meta.env.PUBLIC_API_URL as string | undefined) || 'http://localhost:3001';
+  (import.meta.env.PUBLIC_API_URL as string | undefined) || (import.meta.env.DEV ? 'http://localhost:3001' : '/api');
 
 const TOKEN_STORAGE_KEY = 'hiagent_operator_token';
 

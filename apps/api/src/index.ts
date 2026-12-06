@@ -423,10 +423,9 @@ export const app = new Elysia()
   })
   .get('/treasury', () => treasuryEngine.getSummary())
   .post('/treasury/evaluate', ({ body, request, set }) => {
-    const auth = requireOperator(request);
-    if (!auth.ok) {
-      set.status = 401;
-      return { error: auth.error };
+    if (!checkRateLimit(request.headers.get('x-forwarded-for') || 'local', 120)) {
+      set.status = 429;
+      return { error: 'Rate limit exceeded' };
     }
     const payload = (body ?? {}) as {
       jobId?: string | null;
