@@ -103,11 +103,11 @@
           <table class="w-full text-left text-xs">
             <thead class="border-b border-[#1e282b] text-[#8b9aa0]">
               <tr>
-                <th class="py-2 pr-4 font-medium">Agent (ENS)</th>
+                <th class="py-2 pl-3 pr-4 font-medium">Agent (ENS)</th>
                 <th class="py-2 pr-4 font-medium">Role</th>
                 <th class="py-2 pr-4 font-medium">Service Price</th>
                 <th class="py-2 pr-4 font-medium">Remaining Budget</th>
-                <th class="py-2 font-medium">Status</th>
+                <th class="py-2 pr-3 font-medium">Status</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#182022]">
@@ -118,7 +118,7 @@
                     ? 'bg-[#2dd4bf]/10'
                     : 'hover:bg-[#151c1f]'}"
                 >
-                  <td class="py-3 pr-4 font-mono text-white">{agent.ensName}</td>
+                  <td class="py-3 pl-3 pr-4 font-mono text-white">{agent.ensName}</td>
                   <td class="py-3 pr-4 capitalize text-[#2dd4bf]">{agent.role}</td>
                   <td class="py-3 pr-4 font-mono text-[#e6edf0]">
                     {formatTinybarToHbar(agent.servicePriceUnits)} HBAR
@@ -126,7 +126,7 @@
                   <td class="py-3 pr-4 font-mono text-[#e6edf0]">
                     {formatTinybarToHbar(agent.remainingBudgetUnits)} HBAR
                   </td>
-                  <td class="py-3">
+                  <td class="py-3 pr-3">
                     <StatusBadge status={agent.ensStatus} size="sm" />
                   </td>
                 </tr>

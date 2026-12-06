@@ -109,6 +109,7 @@
             width="165"
             height="64"
             rx="10"
+            ry="10"
             fill={isActive || isSelected ? '#122926' : '#111618'}
             stroke={isSelected ? '#2dd4bf' : isActive ? '#478f88' : '#1e282b'}
             stroke-width={isSelected ? '2' : '1'}
@@ -127,6 +128,7 @@
 
 <style>
   .selected { border-color: #2dd4bf; background: #122926; }
+  .map-node:focus { outline: none; }
   .map-node:focus-visible rect { stroke: #ffffff; stroke-width: 2; }
   .map-node rect { transition: fill 150ms ease, stroke 150ms ease; }
   @media (prefers-reduced-motion: reduce) { .map-node rect { transition: none; } }

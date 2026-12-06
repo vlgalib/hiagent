@@ -185,11 +185,11 @@
             <table class="w-full text-left text-xs">
               <thead class="border-b border-[#1e282b] text-[#8b9aa0]">
                 <tr>
-                  <th class="py-2 pr-4 font-medium">Evaluation ID</th>
+                  <th class="py-2 pl-3 pr-4 font-medium">Evaluation ID</th>
                   <th class="py-2 pr-4 font-medium">Network</th>
                   <th class="py-2 pr-4 font-medium">Target</th>
                   <th class="py-2 pr-4 font-medium">Amount</th>
-                  <th class="py-2 font-medium">Verdict</th>
+                  <th class="py-2 pr-3 font-medium">Verdict</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[#182022]">
@@ -200,13 +200,13 @@
                       ? 'bg-[#2dd4bf]/10'
                       : 'hover:bg-[#151c1f]'}"
                   >
-                    <td class="py-2.5 pr-4 font-mono text-white">{d.id}</td>
+                    <td class="py-2.5 pl-3 pr-4 font-mono text-white">{d.id}</td>
                     <td class="py-2.5 pr-4 text-[#8b9aa0]">{d.network}</td>
                     <td class="py-2.5 pr-4 font-mono text-[#c7d3d7]">{d.target}</td>
                     <td class="py-2.5 pr-4 font-mono text-white">
                       {formatTinybarToHbar(d.amountUnits)} HBAR
                     </td>
-                    <td class="py-2.5">
+                    <td class="py-2.5 pr-3">
                       <StatusBadge status={d.verdict === 'ALLOW' ? 'completed' : 'failed'} size="sm" />
                     </td>
                   </tr>
