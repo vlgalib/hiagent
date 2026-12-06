@@ -1,0 +1,29 @@
+{
+  "name": "@hiagent/api",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --watch src/index.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "db:push": "drizzle-kit push"
+  },
+  "dependencies": {
+    "@bloxchain/contracts": "^2.0.0",
+    "@bloxchain/sdk": "^2.0.2",
+    "@elysiajs/cors": "^1.2.0",
+    "@hashgraph/sdk": "^2.60.0",
+    "@hiagent/shared": "workspace:*",
+    "drizzle-orm": "^0.40.0",
+    "elysia": "^1.2.15",
+    "postgres": "^3.4.5",
+    "viem": "^2.23.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.4",
+    "drizzle-kit": "^0.30.5",
+    "typescript": "^5.8.2"
+  }
+}
